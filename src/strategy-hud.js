@@ -1,11 +1,11 @@
-import {caravanOrders,postDescription} from './trade-panel.js?v=8.3.0';
-import {IMPROVEMENTS} from './colony-rules.js?v=8.3.0';
+import {caravanOrders,postDescription} from './trade-panel.js?v=8.4.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.4.0';
 import { artUrl } from './art-url.js?v=6.0.0';
-import { AGES, DT, GATHERED, LEVELS, MAPS, MAP_SIZES, RES, SIDE, STRUCTURES, STUDIES, TEAMS, TRANSITIONS, UNITS, isMilitary, costText, fmtTime } from './strategy-rules.js?v=8.3.0';
-import { buildReason, jobDef, jobCost, jobReason } from './strategy-engine.js?v=8.3.0';
+import { AGES, DT, GATHERED, LEVELS, MAPS, MAP_SIZES, RES, SIDE, STRUCTURES, STUDIES, TEAMS, TRANSITIONS, UNITS, isMilitary, costText, fmtTime } from './strategy-rules.js?v=8.4.0';
+import { buildReason, jobDef, jobCost, jobReason } from './strategy-engine.js?v=8.4.0';
 
-import {picture,button} from './command-ui.js?v=8.3.0';
-export {picture,button} from './command-ui.js?v=8.3.0';
+import {picture,button} from './command-ui.js?v=8.4.0';
+export {picture,button} from './command-ui.js?v=8.4.0';
 const prices=cost=>Object.entries(cost||{}).map(([k,n])=>`<span title="${RES[k].name}">${picture(RES[k].art)}${n}</span>`).join('');
 function card(act,key,d,reason,art) {return `<button type="button" class="rts-card" data-rts-act="${act}" data-key="${key}" title="${d.note} ${reason||costText(d.cost)}" ${reason?'disabled':''}>${art?picture(art):''}<span><b>${d.name}</b><small class="rts-price">${prices(d.cost)}</small>${reason?`<small class="rts-locked">${reason}</small>`:''}</span></button>`;}
 const crest='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 14 7-1 15-13 12L7 25 6 10Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10 23 10-14 11 15-9-5-6 8 2-10Z" fill="currentColor"/></svg>';
@@ -67,6 +67,7 @@ export function commands(s,items,buildMenu,filter='base') {
     const next=e.type+'-'+((e.level||1)+1),upgrade=IMPROVEMENTS[next];if(upgrade)jobs.push(card('level-up',next,upgrade,jobReason(s,e,'level',next),STRUCTURES[e.type].art));
     let extra='';
     if(e.type==='market'&&s.units.some(u=>!u.side&&u.type==='caravan'))extra+=button('next-caravan','Sélectionner un convoi');
+    if(e.type==='forum')extra+='<p class="civic-note">'+(e.rallyResource?'Récolte des nouveaux pionniers · '+RES[e.rallyResource].name.toLowerCase()+'.':'Pour affecter vos recrues, faites un clic droit sur un gisement ou une ferme depuis le forum.')+'</p>';
     if(e.type==='hangar')extra+=button('panel','Préparer une sortie','rover');
     if(Object.keys(STRUCTURES[e.type].output||{}).length)extra+=button('staff-site','Affecter un pionnier à la production');
     if(STRUCTURES[e.type].civil||e.type==='house')extra+=button('relocate','Déplacer')+button('salvage','Démonter');

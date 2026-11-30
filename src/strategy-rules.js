@@ -1,4 +1,4 @@
-import {DISTRICTS, SCIENCE} from './colony-rules.js?v=8.3.0';
+import {DISTRICTS, SCIENCE} from './colony-rules.js?v=8.4.0';
 
 export const SIDE = 27, HOME = 17 * SIDE + 6, RIVAL = SIDE * SIDE - 1 - HOME, MID = 13 * SIDE + 13;
 export const MAP_SIZES = {

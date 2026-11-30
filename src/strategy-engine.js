@@ -1,5 +1,5 @@
-import {IMPROVEMENTS} from './colony-rules.js?v=8.3.0';
-import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.3.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.4.0';
+import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.4.0';
 
 const deny = message => ({ok:false,message});
 const done = message => ({ok:true,message});
@@ -313,9 +313,13 @@ export function cancelSite(s,side,id) {
 }
 export function setRally(s,side,id,cell) {
   const b=s.buildings.find(b=>b.id===id&&same(b,side)&&b.ready);
-  if(s.result||!b||!['forum','barracks','workshop','market'].includes(b.type)||!walkable(s,cell))return deny('Choisissez un terrain accessible.');
-  const exit=nearestFree(s,b.cell,new Set(),1)[0];if(exit===undefined||routeDistance(s,exit,cell,0)<0)return deny('Point de ralliement inaccessible.');
-  b.rally=cell;return done('Point de ralliement défini.');
+  if(s.result||!b||!['forum','barracks','workshop','market'].includes(b.type)||!Number.isInteger(cell)||cell<0||cell>=grid(s.size).count)return deny('Choisissez un terrain accessible.');
+  const source=b.type==='forum'&&s.teams[side].explored[cell]?sourceAt(s,cell,side):null;
+  if(!source&&!walkable(s,cell))return deny('Choisissez un terrain accessible.');
+  const exit=nearestFree(s,b.cell,new Set(),1)[0];if(exit===undefined||routeDistance(s,exit,cell,source?1.45:0)<0)return deny('Point de ralliement inaccessible.');
+  b.rally=cell;delete b.rallyResource;
+  if(source){b.rallyResource=source.kind;return done('Les nouveaux pionniers récolteront cette ressource.');}
+  return done('Point de ralliement défini.');
 }
 function economicStep(s,u,builders) {
   const order=u.order;
@@ -324,7 +328,7 @@ function economicStep(s,u,builders) {
     let source=sourceAt(s,order.cell,u.side);
     if(u.cargo&&(u.cargo.n>=cap||u.cargo.kind!==order.resource||!source||order.delivering)){
       order.delivering=true;const store=nearestDepot(s,u.side,unitCell(u,s.size));if(!store)return;
-      if(travel(s,u,store.cell,1.45)){gain(s,u.side,u.cargo.kind,u.cargo.n);if(!u.side&&s.campaign)s.campaign.deliveries++;u.cargo=null;order.delivering=false;u.work=0;}return;
+      if(travel(s,u,store.cell,1.45)){gain(s,u.side,u.cargo.kind,u.cargo.n);if(!u.side&&s.campaign)s.campaign.deliveries++;u.cargo=null;order.delivering=false;u.work=0;if(order.release){resetOrder(u,{kind:'idle'});u.anchor=unitCell(u,s.size);}}return;
     }
     if(!source){const next=nearestSource(s,u.side,unitCell(u,s.size),order.resource);if(next===null){resetOrder(u,{kind:'idle'});return;}order.cell=next;source=sourceAt(s,next,u.side);}
     if(!travel(s,u,order.cell,1.45))return;
@@ -345,7 +349,11 @@ function doProduction(s,b) {
     const pop=populationInfo(s,b.side);if(pop.used>=pop.cap)return;
     const sites=nearestFree(s,b.cell,new Set(),1).filter(cell=>mapDistance(s.size,cell,b.cell)<=1.45);if(!sites.length)return;
     const spot=sites.find(id=>!s.units.some(u=>unitCell(u,s.size)===id))??sites[0];const u=makeUnit(s,b.side,job.key,spot);team.trained++;
-    if(b.rally!==null)resetOrder(u,{kind:isMilitary(u.type)?'advance':'move',cell:b.rally});
+    if(b.rallyResource&&u.type==='worker'){
+      const source=sourceAt(s,b.rally,b.side);
+      const dest=source?.kind===b.rallyResource&&routeDistance(s,spot,b.rally)>=0?b.rally:nearestSource(s,b.side,spot,b.rallyResource);
+      if(dest!==null)orderUnits(s,b.side,[u.id],'gather',dest);
+    }else if(b.rally!==null)resetOrder(u,{kind:isMilitary(u.type)?'advance':'move',cell:b.rally});
   }else if(job.kind==='level'){b.level=jobDef('level',job.key).level;notify(s,`${STRUCTURES[b.type].name} · niveau ${b.level} achevé.`);}
   else if(job.kind==='age'){team.age=Number(job.key);notify(s,`${b.side?'Cendre':'Aurore'} entre dans l’âge de ${AGES[team.age-1].toLowerCase()}.`);}
   else {team.tech.push(job.key);if(b.side===0)notify(s,`Recherche achevée · ${STUDIES[job.key].name}.`);}

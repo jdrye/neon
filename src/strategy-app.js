@@ -1,14 +1,15 @@
-import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.3.0';
+import {manageWorkforce} from './workforce.js?v=8.4.0';
+import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.4.0';
 import { randomSeed } from './world.js?v=6.0.0';
-import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.3.0';
-import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.3.0';
-import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.3.0';
-import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.3.0';
-import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.3.0';
-import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.3.0';
-import {cityPanel, roverPanel} from './campaign-panel.js?v=8.3.0';
-import { BattleView } from './strategy-view.js?v=8.3.0';
-import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.3.0';
+import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.4.0';
+import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.4.0';
+import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.4.0';
+import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.4.0';
+import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.4.0';
+import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.4.0';
+import {cityPanel, roverPanel} from './campaign-panel.js?v=8.4.0';
+import { BattleView } from './strategy-view.js?v=8.4.0';
+import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.4.0';
 
 export function mountCampaign(root,baseKey) {
   const saveKey=campaignKey(baseKey);
@@ -72,7 +73,7 @@ export function mountCampaign(root,baseKey) {
     const rates=districtRates(state);
     for(const key of Object.keys(RES)){
       setText(one(`[data-stock="${key}"]`),t.bank[key]);
-      const count=state.units.filter(u=>!u.side&&u.order.kind==='gather'&&u.order.resource===key).length;
+      const count=state.units.filter(u=>!u.side&&u.order.kind==='gather'&&!u.order.release&&u.order.resource===key).length;
       const industrial=key==='water'||key==='energy',label=one(`[data-gatherers="${key}"]`);
       setText(label,industrial?'+'+rates[key]:count);
       label.closest('[aria-label]').title=`${RES[key].name} · ${industrial?'':count+' pionnier(s) à la récolte · '}+${rates[key]} par cycle de 12 s`;
@@ -207,6 +208,7 @@ export function mountCampaign(root,baseKey) {
     if(action==='back'){closeSheet();return;}if(action==='help'||action==='menu'){displaySheet(action);return;}if(action==='setup'){save();openSetup();return;}if(sheet||state.result)return;
     const item=selected()[0],b=item?.kind==='building'?item.e:null;
     if(action==='panel'){if(!['orders','city','rover'].includes(key))return;panel=key;mode='';dirty=true;paint();one('.rts-dock').scrollTop=0;return;}
+    if(action==='balance'||action==='hire'||action==='release'){apply(manageWorkforce(state,action,key));return;}
     if(action==='filter'){if(['base','industry','army','science'].includes(key))filter=key;paint();return;}
     if(action==='inspect-type'){const matches=state.buildings.filter(site=>!site.side&&site.type===key);const known=matches.findIndex(p=>selection.includes('e'+p.id));const next=matches[(known+1)%matches.length];if(next)select(['e'+next.id],true);return;}
     if(action==='open-build'||action==='plan-district'){
@@ -286,7 +288,7 @@ export function mountCampaign(root,baseKey) {
     select(key&&target?[key]:[]);
   }
   function bindMap(){const svg=view.svg,stage=svg.parentElement,box=byId('rts-marquee');
-    const hit=e=>{const k=mode.startsWith('build:')||mode==='relocate'||mode==='rally'||mode==='advance'||mode==='patrol'?null:e.target.closest?.('[data-rts-object]')?.dataset.rtsObject;const obj=describeKey(k);return {key:k,cell:obj?.cell??view.cellAt(view.worldPoint(e.clientX,e.clientY))};};
+    const hit=e=>{const k=mode.startsWith('build:')||mode==='relocate'||mode==='advance'||mode==='patrol'?null:e.target.closest?.('[data-rts-object]')?.dataset.rtsObject;const obj=describeKey(k);return {key:k,cell:obj?.cell??view.cellAt(view.worldPoint(e.clientX,e.clientY))};};
     svg.addEventListener('contextmenu',e=>{e.preventDefault();const h=hit(e);terrainAction(h.cell,h.key,true);});
     svg.addEventListener('wheel',e=>{e.preventDefault();view.scale(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY);},{passive:false});
     svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1||sheet)return;const h=hit(e);pointer={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,key:h.key,cell:h.cell,pan:e.button===1||dragMode==='pan',drag:false,id:e.pointerId,shift:e.shiftKey};});
