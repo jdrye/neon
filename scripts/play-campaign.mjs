@@ -22,9 +22,9 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     return evaluate(`(async () => {
       const s = ${snapshot};
       const module = (file,version) => import(location.protocol === 'file:' ? 'neon/'+file+'.js' : './src/'+file+'.js?v='+version);
-      const {atlas,buildReason} = await module('strategy-engine','8.3.0');
-      const {terrainOf} = await module('terrain','8.3.0');
-      const {mapDistance} = await module('strategy-rules','8.3.0');
+      const {atlas,buildReason} = await module('strategy-engine','8.4.0');
+      const {terrainOf} = await module('terrain','8.4.0');
+      const {mapDistance} = await module('strategy-rules','8.4.0');
       const svg = document.querySelector('#rts-map'), map = atlas(s);
       const mesh = terrainOf(map.cells), type = ${JSON.stringify(type)};
       const tiles = map.cells.filter(t => !buildReason(s, 0, type, t.cell))
@@ -220,9 +220,32 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await use('map','passes');
   await use('size','65');
   await use('level','solo');
+  await evaluate("document.querySelector('#rts-seed').value='93'");
   await use('start');
   await appears('#rts-map[data-tick]','fondation depuis le disque');
   await use('pause');
+  await use('panel','city');
+  await use('hire','crystal');
+  const onCrystal="s.units.filter(u=>!u.side&&u.order.kind==='gather'&&u.order.resource==='crystal').length";
+  await stateIs(onCrystal+"===1",'affectation depuis la cité');
+  await use('release','crystal');
+  await stateIs(onCrystal+"===0",'retrait depuis la cité');
+  await use('balance');
+  await stateIs(onCrystal+"===1",'répartition des pionniers libres');
+  await capture('intendance');
+  await use('inspect-type','forum');
+  const rallyPoint=await evaluate(`(() => {
+    for(const node of document.querySelectorAll('[data-rts-object][aria-label="Bois"]')){
+      const bounds=node.getBoundingClientRect();
+      for(const h of [.5,.3,.7])for(const w of [.5,.3,.7]){
+        const x=bounds.left+w*bounds.width,y=bounds.top+h*bounds.height;
+        if(document.elementFromPoint(x,y)?.closest('[data-rts-object]')===node)return {x,y};
+      }
+    }
+    throw Error('Bois hors de la vue du forum');
+  })()`);
+  await pointInput(rallyPoint,'right');
+  await stateIs("s.buildings.some(b=>!b.side&&b.type==='forum'&&b.rallyResource==='wood')",'ralliement du forum sur un arbre');
   await use('panel','rover');await use('plan-district','hangar');
   const offlinePlot=await locatePlot('hangar');
   await pointInput(offlinePlot.point);

@@ -1,13 +1,14 @@
-import {tradeOffice} from './trade-panel.js?v=8.3.0';
+import {workforce} from './workforce.js?v=8.4.0';
+import {tradeOffice} from './trade-panel.js?v=8.4.0';
 import {GOALS} from './engine.js?v=6.0.0';
 import {CHAPTERS,RIGS} from './frontier.js?v=6.0.0';
 import {SURVEYS} from './survey.js?v=6.0.0';
-import {sharedCost} from './colony-rules.js?v=8.3.0';
-import {RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.3.0';
-import {buildReason,ready} from './strategy-engine.js?v=8.3.0';
-import {districtRates,goalTexts} from './campaign.js?v=8.3.0';
-import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.3.0';
-import {button,picture} from './strategy-hud.js?v=8.3.0';
+import {sharedCost} from './colony-rules.js?v=8.4.0';
+import {RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.4.0';
+import {buildReason,ready} from './strategy-engine.js?v=8.4.0';
+import {districtRates,goalTexts} from './campaign.js?v=8.4.0';
+import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.4.0';
+import {button,picture} from './strategy-hud.js?v=8.4.0';
 
 function decisions(s) {
   const c=s.campaign,chapter=CHAPTERS[c.decisions.length];
@@ -17,6 +18,18 @@ function decisions(s) {
     return button('vote',`<b>${o.name}</b><span>${councilEffects[key]}</span><small>${costText(cost)}</small>`,key,!canPay(s.teams[0].bank,cost));
   }).join('')}</div></section>`;
 }
+function workforcePanel(s){
+  const {workers,idle,teams,returning}=workforce(s);
+  const occupied=workers.length-idle.length-returning-Object.values(teams).reduce((n,group)=>n+group.length,0);
+  const rows=Object.entries(teams).map(([key,group])=>{
+    const name=RES[key].name;
+    return '<div class="work-row">'+picture(RES[key].art)+'<span>'+name+'</span>'+
+      '<button data-rts-act="release" data-key="'+key+'" aria-label="Retirer un pionnier · '+name+'" '+(group.length?'':'disabled')+'>−</button>'+
+      '<b>'+group.length+'</b><button data-rts-act="hire" data-key="'+key+'" aria-label="Ajouter un pionnier · '+name+'" '+(idle.length?'':'disabled')+'>+</button></div>';
+  }).join('');
+  return '<section class="civic-block"><h3>Intendance des pionniers</h3><p>'+idle.length+' '+(idle.length===1?'libre':'libres')+' sur '+workers.length+(occupied?' · '+occupied+' à d’autres tâches':'')+(returning?' · '+returning+' en dernière livraison':'')+'</p>'+rows+
+    button('balance','Répartir les libres','',!idle.length,'Renforcer en priorité les récoltes les moins dotées')+'</section>';
+}
 export function cityPanel(s) {
   const c=s.campaign,goal=GOALS.findIndex((_,i)=>!c.claimed.includes(i)),rate=districtRates(s);
   const counts=new Map();
@@ -25,7 +38,7 @@ export function cityPanel(s) {
     ${goal<0?'<p>Les sept objectifs de la métropole sont accomplis.</p>':`<p><strong>${GOALS[goal].name}</strong><br>${goalTexts[goal]}<br><small>Prime · ${costText(sharedCost(GOALS[goal].reward))}</small></p>`}
     <div class="rts-buttons">${button('open-build','Ouvrir les chantiers')}</div>
     ${c.charters.length?`<p>${c.charters.length} installation(s) issue(s) des archives attendent un emplacement gratuit dans les chantiers.</p>`:''}</section>
-    ${tradeOffice(s)}${decisions(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
+    ${workforcePanel(s)}${tradeOffice(s)}${decisions(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
     <div class="civic-rates">${Object.entries(rate).filter(([,n])=>n).map(([k,n])=>`<span>${picture(RES[k].art)} +${n} ${RES[k].name.toLowerCase()}</span>`).join('')}</div></section>
     <section class="civic-block"><h3>Installations en service</h3><div class="civic-facilities">${[...counts].map(([type,bs])=>button('inspect-type',`${picture(STRUCTURES[type].art)}<span>${STRUCTURES[type].name}</span><b>${bs.length}</b>`,type)).join('')}</div></section>`;
 }

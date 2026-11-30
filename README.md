@@ -21,6 +21,10 @@ Choisissez le delta, les plateaux d’ambre ou les cols de givre, une taille, un
 | **Cité** | Objectifs, primes, installations, production par cycle de douze secondes et décisions du conseil. Cliquer sur une installation la sélectionne sur la carte. |
 | **Rover** | Équipement, départ, surveillance du trajet, radar et rappel du véhicule. Les pionniers et Cendre continuent d’agir pendant ce temps. |
 
+## Répartir les pionniers
+
+Dans **Cité → Intendance des pionniers**, utilisez **+** ou **−** pour ajuster chaque récolte. Un pionnier chargé livre avant de se libérer. **Répartir les libres** renforce en priorité les équipes les moins nombreuses qui disposent d’une source explorée et accessible. Depuis le forum, un clic droit sur un gisement ou une ferme y affecte les prochaines recrues. Un clic droit sur du terrain libre rétablit un ralliement ordinaire.
+
 ## Construire et explorer
 
 Les vivres, le bois, le minerai, les cristaux, l’eau et l’énergie forment le stock de la cité. Un pionnier rapporte ses récoltes au forum ou au dépôt le plus proche. Un habitat ouvre six places par niveau. Former des pionniers et changer d’âge mobilisent la même file du forum.
