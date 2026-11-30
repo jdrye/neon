@@ -234,7 +234,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await stateIs(onCrystal+"===1",'répartition des pionniers libres');
   await capture('intendance');
   await use('inspect-type','forum');
-  const wood=await evaluate(`(() => {
+  const rallyPoint=await evaluate(`(() => {
     for(const node of document.querySelectorAll('[data-rts-object][aria-label="Bois"]')){
       const bounds=node.getBoundingClientRect();
       for(const h of [.5,.3,.7])for(const w of [.5,.3,.7]){
@@ -244,7 +244,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     }
     throw Error('Bois hors de la vue du forum');
   })()`);
-  await pointInput(wood,'right');
+  await pointInput(rallyPoint,'right');
   await stateIs("s.buildings.some(b=>!b.side&&b.type==='forum'&&b.rallyResource==='wood')",'ralliement du forum sur un arbre');
   await use('panel','rover');await use('plan-district','hangar');
   const offlinePlot=await locatePlot('hangar');
