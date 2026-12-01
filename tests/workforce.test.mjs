@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.4.0';
-import {readCampaign} from '../src/campaign-save.js?v=8.4.0';
-import {enqueue,nearestSource,orderUnits,ready,setRally,unitCell,unitsOf} from '../src/strategy-engine.js?v=8.4.0';
-import {manageWorkforce,workforce} from '../src/workforce.js?v=8.4.0';
+import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.5.0';
+import {readCampaign} from '../src/campaign-save.js?v=8.5.0';
+import {enqueue,nearestSource,orderUnits,ready,setRally,unitCell,unitsOf} from '../src/strategy-engine.js?v=8.5.0';
+import {manageWorkforce,workforce} from '../src/workforce.js?v=8.5.0';
 
 function advanceUntil(s,condition){
   for(let n=0;n<300&&!condition();n++)tickCampaign(s);

@@ -13,18 +13,18 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   const appears = (selector, label) =>
     waitFor(() => evaluate(`!!document.querySelector(${JSON.stringify(selector)})`), name + ' · ' + label);
 
-  async function pointInput(point, button = 'left') {
-    await call('Input.dispatchMouseEvent', {type:'mousePressed', button, clickCount:1, ...point});
-    await call('Input.dispatchMouseEvent', {type:'mouseReleased', button, clickCount:1, ...point});
+  async function pointInput(point, button = 'left', modifiers = 0) {
+    await call('Input.dispatchMouseEvent', {type:'mousePressed', button, modifiers, clickCount:1, ...point});
+    await call('Input.dispatchMouseEvent', {type:'mouseReleased', button, modifiers, clickCount:1, ...point});
   }
 
   async function locatePlot(type) {
     return evaluate(`(async () => {
       const s = ${snapshot};
       const module = (file,version) => import(location.protocol === 'file:' ? 'neon/'+file+'.js' : './src/'+file+'.js?v='+version);
-      const {atlas,buildReason} = await module('strategy-engine','8.4.0');
-      const {terrainOf} = await module('terrain','8.4.0');
-      const {mapDistance} = await module('strategy-rules','8.4.0');
+      const {atlas,buildReason} = await module('strategy-engine','8.5.0');
+      const {terrainOf} = await module('terrain','8.5.0');
+      const {mapDistance} = await module('strategy-rules','8.5.0');
       const svg = document.querySelector('#rts-map'), map = atlas(s);
       const mesh = terrainOf(map.cells), type = ${JSON.stringify(type)};
       const tiles = map.cells.filter(t => !buildReason(s, 0, type, t.cell))
@@ -248,9 +248,22 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await stateIs("s.buildings.some(b=>!b.side&&b.type==='forum'&&b.rallyResource==='wood')",'ralliement du forum sur un arbre');
   await use('panel','rover');await use('plan-district','hangar');
   const offlinePlot=await locatePlot('hangar');
-  await pointInput(offlinePlot.point);
+  await pointInput(offlinePlot.point,'left',8);
+  await stateIs("s.units.some(u=>u.order.kind==='assist')",'première fondation avec Maj');
+  await use('build-menu');await use('build','house');
+  const nextPlot=await locatePlot('house');await pointInput(nextPlot.point,'left',8);
+  await stateIs("s.units.some(u=>u.order.nextSites?.length===1)",'deux bâtiments différents pour la même équipe');
+  await use('cancel');
+  await use('panel','city');
+  await appears('[data-rts-act="inspect-site"]','suivi des chantiers');
+  await capture('chantiers');
   await stateIs("s.size===65 && s.region === 'passes' && s.buildings.some(b=>!b.side && b.type==='hangar') && s.units.some(u=>u.order.kind==='assist')",'chantier sur la carte hors ligne');
   await call('Page.reload');await appears('#rts-map[data-paused="true"]','reprise de la colonie libre');
   await stateIs("s.level==='solo'&&!s.result&&!s.units.some(u=>u.side===1)&&!s.buildings.some(b=>b.side===1)&&s.buildings.some(b=>b.type==='hangar')",'colonie libre sauvegardée');
+  await stateIs("s.units.some(u=>u.order.nextSites?.length===1)",'la file de travaux survit à la reprise');
+  await use('panel','city');
+  const firstSite=await evaluate(`(${snapshot}).buildings.find(b=>b.type==='hangar').id`);
+  await use('inspect-site',String(firstSite));await use('cancel-site');
+  await stateIs("s.units.some(u=>u.order.kind==='assist'&&s.buildings.some(b=>b.id===u.order.target&&b.type==='house'))",'l’équipe passe au chantier suivant après annulation');
   console.log(name+' · partie unique, défense, construction civile, rover, migration et HTML autonome validés.');
 }

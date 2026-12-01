@@ -25,6 +25,12 @@ Choisissez le delta, les plateaux d’ambre ou les cols de givre, une taille, un
 
 Dans **Cité → Intendance des pionniers**, utilisez **+** ou **−** pour ajuster chaque récolte. Un pionnier chargé livre avant de se libérer. **Répartir les libres** renforce en priorité les équipes les moins nombreuses qui disposent d’une source explorée et accessible. Depuis le forum, un clic droit sur un gisement ou une ferme y affecte les prochaines recrues. Un clic droit sur du terrain libre rétablit un ralliement ordinaire.
 
+## Programmer les chantiers sur PC
+
+Sélectionnez un ou plusieurs pionniers, appuyez sur **B** et choisissez un bâtiment. Maintenez **Maj** en cliquant sur les emplacements successifs. Un clic simple pose la dernière fondation. Pour varier les bâtiments, gardez les pionniers sélectionnés après un Maj + clic, ouvrez de nouveau le catalogue et placez le bâtiment suivant avec Maj. Chaque fondation réserve son terrain et consomme ses matériaux dès sa pose. Les numéros sur la carte indiquent l’ordre des travaux de l’équipe sélectionnée.
+
+Dans **Cité → Suivi des chantiers**, cliquez sur une fondation pour la retrouver, lui affecter un pionnier ou l’annuler. Une équipe passe au chantier suivant quand le précédent est achevé ou annulé.
+
 ## Construire et explorer
 
 Les vivres, le bois, le minerai, les cristaux, l’eau et l’énergie forment le stock de la cité. Un pionnier rapporte ses récoltes au forum ou au dépôt le plus proche. Un habitat ouvre six places par niveau. Former des pionniers et changer d’âge mobilisent la même file du forum.

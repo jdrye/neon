@@ -1,5 +1,5 @@
-import { GATHERED, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, UNITS, isMilitary, populationLimit, validSize } from './strategy-rules.js?v=8.4.0';
-import { atlas, jobDef, refreshVision } from './strategy-engine.js?v=8.4.0';
+import { GATHERED, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, UNITS, isMilitary, populationLimit, validSize } from './strategy-rules.js?v=8.5.0';
+import { atlas, jobDef, refreshVision } from './strategy-engine.js?v=8.5.0';
 
 export const MAX_SAVE_LENGTH = 3_000_000;
 const finite = (n,lo,hi) => Number.isFinite(n)&&n>=lo&&n<=hi;
@@ -25,8 +25,15 @@ export function readMatch(raw) {
       homes.add(b.cell);for(const j of b.queue){const d=jobDef(j.kind,j.key);if(!d||d.at!==b.type||!finite(j.left,0,d.time))return null;
         if(j.paid){const choices=[d.cost];if(j.kind==='tech'&&d.civil)choices.push(Object.fromEntries(Object.entries(d.cost).map(([k,n])=>[k,Math.ceil(n*.75)])));
           if(!choices.some(cost=>Object.keys(j.paid).length===Object.keys(cost).length&&Object.entries(cost).every(([k,n])=>j.paid[k]===n)))return null;}}}
+    const foundations=new Map(s.buildings.filter(b=>!b.ready).map(b=>[b.id,b]));
     for(const u of s.units){if(!owns(UNITS,u.type)||!finite(u.x,0,size-1)||!finite(u.y,0,size-1)||u.hp>UNITS[u.type].hp+.01||!cell(u.anchor)||!finite(u.work,0,1e9)||!Array.isArray(u.path)||u.path.length>count||!u.path.every(cell))return null;
       const o=u.order;if(!o||!['idle','move','advance','attack','gather','repair','assist','staff','trade','escort','patrol'].includes(o.kind)||o.kind!=='idle'&&!cell(o.cell)||o.kind==='gather'&&!owns(RES,o.resource))return null;
+      if(o.nextSites!==undefined){
+        const queue=o.nextSites,current=foundations.get(o.target);
+        if(u.type!=='worker'||o.kind!=='assist'||current?.side!==u.side||current.cell!==o.cell||
+           !Array.isArray(queue)||queue.length>foundations.size||new Set(queue).size!==queue.length||
+           queue.some(id=>id===o.target||foundations.get(id)?.side!==u.side))return null;
+      }
       if(o.release!==undefined&&(o.kind!=='gather'||o.release!==true||!o.delivering||!u.cargo||u.type!=='worker'))return null;
       if(o.kind==='trade'&&(!s.campaign||u.type!=='caravan'))return null;
       if(o.kind==='patrol'&&(!isMilitary(u.type)||!cell(o.other)))return null;

@@ -100,3 +100,8 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
 .work-row { display:grid;grid-template-columns:25px 1fr 32px 25px 32px;align-items:center;gap:4px;margin:4px 0;font-size:13px; }
 .work-row img { width:23px;height:23px;object-fit:contain; }.work-row b { text-align:center; font-variant-numeric:tabular-nums; }
 #rts-screen .work-row button { padding:4px; }.work-row:last-of-type { margin-bottom:9px; }
+
+.site-list { display:grid; gap:5px; }
+#rts-screen .site-list button { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px; text-align:left; }
+.site-list img { width:32px; height:32px; object-fit:contain; }
+.site-list small { display:block; font-size:.8em; }

@@ -1,21 +1,22 @@
-import {manageWorkforce} from './workforce.js?v=8.4.0';
-import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.4.0';
+import {manageWorkforce} from './workforce.js?v=8.5.0';
+import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.5.0';
 import { randomSeed } from './world.js?v=6.0.0';
-import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.4.0';
-import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.4.0';
-import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.4.0';
-import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.4.0';
-import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.4.0';
-import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.4.0';
-import {cityPanel, roverPanel} from './campaign-panel.js?v=8.4.0';
-import { BattleView } from './strategy-view.js?v=8.4.0';
-import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.4.0';
+import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.5.0';
+import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.5.0';
+import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.5.0';
+import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.5.0';
+import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.5.0';
+import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.5.0';
+import {cityPanel, roverPanel} from './campaign-panel.js?v=8.5.0';
+import { BattleView } from './strategy-view.js?v=8.5.0';
+import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.5.0';
 
 export function mountCampaign(root,baseKey) {
   const saveKey=campaignKey(baseKey);
   const one=q=>root.querySelector(q),byId=id=>document.getElementById(id);
   const options={seed:randomSeed(),size:45,region:'delta',level:'even'};
   let state=null,view=null,screen='setup',paused=true,speed=1,mode='',buildMenu=false,sheet='',beforeSheet=true;
+  let repeatingBuild=false;
   let selection=[],groups={},cursor=null,lastIdle=0,dragMode='select',pointer=null,resizeObserver=null,cameraFrame=0,frame=0,lastFrame=0,carry=0;
   let storage=true,radio='',radioAt=0,dirty=false,panel="orders",filter="base",rig="scout",surge=false,pending=null,audio=null;
   try{state=loadProgress(localStorage,baseKey);}catch{storage=false;}
@@ -93,7 +94,7 @@ export function mountCampaign(root,baseKey) {
     byId('civic-orders').hidden=panel!=='orders';
     const content=byId('civic-panel');content.hidden=panel==='orders';
     if(panel!=='orders')setHtml(content,panel==='city'?cityPanel(state):roverPanel(state,rig,surge));
-    const band=byId('rts-mode');band.hidden=!mode;setText(band.querySelector('span'),mode.startsWith('build:')?`Placer · ${STRUCTURES[mode.slice(6)].name}`:mode==='relocate'?'Choisir le nouvel emplacement':mode==='rally'?'Choisir le point de ralliement':mode==='patrol'?'Choisir la seconde extrémité de la patrouille':mode==='escort'?'Désigner le convoi, le pionnier ou le rover à protéger':mode==='advance'?'Choisir une destination pour progresser':'Choisir la cible de l’ordre');
+    const band=byId('rts-mode');band.hidden=!mode;setText(band.querySelector('span'),mode.startsWith('build:')?`Placer · ${STRUCTURES[mode.slice(6)].name} · Maj + clic pour enchaîner`:mode==='relocate'?'Choisir le nouvel emplacement':mode==='rally'?'Choisir le point de ralliement':mode==='patrol'?'Choisir la seconde extrémité de la patrouille':mode==='escort'?'Désigner le convoi, le pionnier ou le rover à protéger':mode==='advance'?'Choisir une destination pour progresser':'Choisir la cible de l’ordre');
     const last=state.log.at(-1)?.text||'';setText(byId('rts-radio'),!storage?'Sauvegarde indisponible · session en cours':radio&&performance.now()-radioAt<5000?radio:last);
     view.svg.dataset.tick=state.tick;view.svg.dataset.paused=String(paused);
   }
@@ -210,6 +211,10 @@ export function mountCampaign(root,baseKey) {
     if(action==='panel'){if(!['orders','city','rover'].includes(key))return;panel=key;mode='';dirty=true;paint();one('.rts-dock').scrollTop=0;return;}
     if(action==='balance'||action==='hire'||action==='release'){apply(manageWorkforce(state,action,key));return;}
     if(action==='filter'){if(['base','industry','army','science'].includes(key))filter=key;paint();return;}
+    if(action==='inspect-site'){
+      const site=state.buildings.find(b=>b.id===Number(key)&&!b.side&&!b.ready);
+      if(site)select(['e'+site.id],true);return;
+    }
     if(action==='inspect-type'){const matches=state.buildings.filter(site=>!site.side&&site.type===key);const known=matches.findIndex(p=>selection.includes('e'+p.id));const next=matches[(known+1)%matches.length];if(next)select(['e'+next.id],true);return;}
     if(action==='open-build'||action==='plan-district'){
       const workers=unitsOf(state,0,'worker');const u=workers.find(u=>u.order.kind==='idle')||workers[0];
@@ -250,6 +255,7 @@ export function mountCampaign(root,baseKey) {
     if(action==='cancel'||action==='back-orders'){mode='';buildMenu=false;cursor=null;paint();return;}
     if(action==='build-menu'){if(group().some(u=>u.type==='worker')){filter='base';buildMenu=true;paint();}return;}
     if(['patrol','escort'].includes(action)&&!group().some(u=>isMilitary(u.type))){speak('Sélectionnez une unité militaire.');return;}
+    if(action==='build')repeatingBuild=false;
     if(action==='build'||['advance','rally','target','escort','patrol'].includes(action)){mode=action==='build'?'build:'+key:action;cursor=item?.cell??atlas(state).home;buildMenu=false;paint();view.svg.focus({preventScroll:true});return;}
     if(action==='stop'){apply(orderUnits(state,0,ids(),'stop'));return;}
     if(action==='harvest'){let given=0;for(const u of group().filter(u=>u.type==='worker')){const c=nearestSource(state,0,unitCell(u,state.size),key);if(c!==null&&orderUnits(state,0,[u.id],'gather',c).ok)given++;}apply(given?{ok:true,message:`${given} pionnier(s) affecté(s) aux ${RES[key].name.toLowerCase()}.`}:{ok:false,message:'Explorez la carte pour repérer cette ressource.'});return;}
@@ -262,7 +268,15 @@ export function mountCampaign(root,baseKey) {
   function terrainAction(cell,key,force=false,extend=false){if(sheet||state.result)return;const target=describeKey(key),us=group(),idList=us.map(u=>u.id);
     if(mode==='relocate'){const b=selected()[0]?.e;if(b)apply(reviseDistrict(state,b.id,cell));return;}
     if(target?.kind==='rover'&&!mode&&!force){panel='rover';mode='';paint();return;}
-    if(mode.startsWith('build:')){const r=construct(state,0,idList,mode.slice(6),cell);if(r.ok)selection=['e'+r.id];apply(r);return;}
+    if(mode.startsWith('build:')){
+      const keepPlacing=extend&&!force;
+      const r=construct(state,0,idList,mode.slice(6),cell,keepPlacing||repeatingBuild);
+      if(r.ok){
+        repeatingBuild=keepPlacing;
+        if(!keepPlacing)selection=['e'+r.id];
+      }
+      apply(r,!keepPlacing);return;
+    }
     if(mode==='rally'||force&&!us.length&&selected()[0]?.kind==='building'){const b=selected()[0]?.e;if(b)apply(setRally(state,0,b.id,cell));return;}
     if(mode==='advance'||mode==='patrol'){apply(orderUnits(state,0,idList,mode,cell));return;}
     if(mode==='escort'){apply(orderUnits(state,0,idList,'escort',cell,target?.e.id));return;}

@@ -1,5 +1,5 @@
-import {IMPROVEMENTS} from './colony-rules.js?v=8.4.0';
-import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.4.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.5.0';
+import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.5.0';
 
 const deny = message => ({ok:false,message});
 const done = message => ({ok:true,message});
@@ -262,17 +262,51 @@ export function buildReason(s,side,type,cell) {
   }
   return cell===undefined?'':placementReason(s,side,type,cell);
 }
-export function construct(s,side,ids,type,cell) {
+// Only unfinished foundations are queued. Their materials are paid when placed.
+function advanceConstruction(s,u,retired){
+  const next=(u.order.nextSites||[]).filter(id=>!retired.has(id));
+  while(next.length){
+    const id=next.shift(),site=s.buildings.find(b=>b.id===id&&same(b,u.side)&&!b.ready);
+    if(site&&routeDistance(s,unitCell(u,s.size),site.cell)>=0){
+      resetOrder(u,{kind:'assist',target:id,cell:site.cell,...(next.length?{nextSites:next}:{})});
+      return;
+    }
+  }
+  resetOrder(u,{kind:'idle'});
+}
+function retireSites(s,retired){
+  for(const u of s.units){
+    const o=u.order;
+    if(!o.nextSites?.length)continue;
+    if(retired.has(o.target))advanceConstruction(s,u,retired);
+    else {
+      o.nextSites=o.nextSites.filter(id=>!retired.has(id));
+      if(!o.nextSites.length)delete o.nextSites;
+    }
+  }
+}
+export function construct(s,side,ids,type,cell,append=false) {
   if(s.result)return deny('La partie est terminée.');const reason=buildReason(s,side,type,cell);if(reason)return deny(reason);
   if(cell===undefined)return deny('Choisissez un emplacement.');
   const workers=unitsOf(s,side,'worker').filter(u=>ids.includes(u.id)&&routeDistance(s,unitCell(u,s.size),cell)>=0);
   if(!workers.length)return deny('Il faut un pionnier pouvant atteindre le chantier.');
   const b=makeBuilding(s,side,type,cell);const reachable=workers.filter(u=>routeDistance(s,unitCell(u,s.size),cell)>=0);
   if(!reachable.length){s.buildings.pop();s.rev++;return deny('Ce chantier fermerait son propre accès.');}
+  if(append&&reachable.some(u=>u.order.kind==='assist'&&[u.order.target,...(u.order.nextSites||[])].some(id=>{
+    const site=s.buildings.find(other=>other.id===id&&!other.ready);
+    return site&&routeDistance(s,unitCell(u,s.size),site.cell)<0;
+  }))){
+    s.buildings.pop();s.rev++;return deny('Cette fondation couperait l’accès à un chantier de l’équipe.');
+  }
   const charter=side===0?s.campaign?.charters.find(c=>c.type===type):null;
   if(charter){b.level=charter.level;b.chartered=true;s.campaign.charters.splice(s.campaign.charters.indexOf(charter),1);}
   else pay(s,side,STRUCTURES[type].cost);
-  for(const u of reachable)resetOrder(u,{kind:'assist',cell,target:b.id});
+  for(const u of reachable){
+    if(append&&u.order.kind==='assist'&&s.buildings.some(site=>site.id===u.order.target&&!site.ready)){
+      (u.order.nextSites??=[]).push(b.id);
+    }
+    else resetOrder(u,{kind:'assist',cell,target:b.id});
+  }
   return {...done(`Chantier ouvert · ${STRUCTURES[type].name}.`),id:b.id};
 }
 export function jobDef(kind,key){return kind==='unit'?UNITS[key]:kind==='tech'?STUDIES[key]:kind==='age'?TRANSITIONS[key]:kind==='level'?IMPROVEMENTS[key]:null;}
@@ -309,7 +343,9 @@ export function cancelSite(s,side,id) {
   const b=s.buildings.find(b=>b.id===id&&same(b,side)&&!b.ready);if(s.result||!b)return deny('Chantier indisponible.');
   const def=STRUCTURES[b.type];if(b.chartered)s.campaign.charters.push({type:b.type,level:b.level});
   else for(const [key,n] of Object.entries(def.cost))gain(s,side,key,Math.floor(n*(1-b.work/def.time)));
-  s.buildings=s.buildings.filter(p=>p!==b);s.rev++;for(const u of s.units)if(u.order.target===id)resetOrder(u,{kind:'idle'});return done('Chantier annulé, matériaux inutilisés récupérés.');
+  s.buildings=s.buildings.filter(p=>p!==b);s.rev++;retireSites(s,new Set([id]));
+  for(const u of s.units)if(u.order.target===id)resetOrder(u,{kind:'idle'});
+  return done('Chantier annulé, matériaux inutilisés récupérés.');
 }
 export function setRally(s,side,id,cell) {
   const b=s.buildings.find(b=>b.id===id&&same(b,side)&&b.ready);
@@ -414,7 +450,7 @@ function capture(s) {
 }
 export function tickSimulation(s) {
   if(s.result)return;s.tick++;s.effects=s.effects.filter(e=>s.tick-e.t<=2);if(s.tick%2===1)refreshVision(s);
-  const hits=new Map(),builders=new Map();
+  const hits=new Map(),builders=new Map(),retired=new Set();
   for(const u of s.units){u.cool=Math.max(0,u.cool-DT);const kind=u.order.kind;
     if(kind==='move'){if(travel(s,u,u.order.cell)){u.anchor=unitCell(u,s.size);resetOrder(u,{kind:'idle'});}continue;}
     if(u.type==='worker'){if(['gather','assist','repair','staff'].includes(kind))economicStep(s,u,builders);}
@@ -422,7 +458,7 @@ export function tickSimulation(s) {
   }
   for(const b of s.buildings){const def=STRUCTURES[b.type];if(!b.ready){const count=builders.get(b.id)||0;if(!count)continue;
     const work=Math.min(def.time-b.work,DT*(1+.65*(Math.min(8,count)-1)));b.work+=work;b.hp=Math.min(def.hp,b.hp+def.hp*.82*work/def.time);
-    if(b.work+.00001>=def.time){b.ready=true;delete b.chartered;if(b.side===0||b.type==='spire')notify(s,`${def.name} en service ${b.side?'chez Cendre':'chez Aurore'}.`);}continue;}
+    if(b.work+.00001>=def.time){b.ready=true;retired.add(b.id);delete b.chartered;if(b.side===0||b.type==='spire')notify(s,`${def.name} en service ${b.side?'chez Cendre':'chez Aurore'}.`);}continue;}
     doProduction(s,b);if(def.damage){b.cool=Math.max(0,b.cool-DT);const range=def.range+(b.type==='tower'&&s.teams[b.side].tech.includes('optics')?1:0);
       const enemy=nearestEnemy(s,b.side,mapPoint(s.size,b.cell),range);if(enemy)fire(s,b,enemy,def,hits);}
     if(b.type==='spire'&&s.level!=='solo')b.hold+=DT;
@@ -437,6 +473,8 @@ export function tickSimulation(s) {
   for(const e of [...s.units,...s.buildings])if(hits.has(e.id))e.hp-=hits.get(e.id);
   for(const u of s.units)if(u.hp<=0)s.teams[u.side].lost++;
   if(s.buildings.some(b=>b.hp<=0)){s.rev++;for(const b of s.buildings.filter(b=>b.hp<=0))if(!b.side||b.type==='spire')notify(s,`${STRUCTURES[b.type].name} hors service.`);}
+  for(const b of s.buildings)if(b.hp<=0)retired.add(b.id);
+  if(retired.size)retireSites(s,retired);
   s.units=s.units.filter(u=>u.hp>0);s.buildings=s.buildings.filter(b=>b.hp>0);capture(s);
   const forums=[0,1].map(side=>ready(s,side,'forum').length>0);
   const spires=[0,1].map(side=>ready(s,side,'spire').some(b=>b.hold>=90));
