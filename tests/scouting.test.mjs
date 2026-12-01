@@ -68,3 +68,14 @@ test('seuls les Voltigeurs reçoivent et restaurent les ordres de reconnaissance
   worker.order={kind:'explore',cell:u.order.cell};
   assert.equal(readCampaign(JSON.stringify(s)),null);
 });
+
+test('la cité affiche les quatre relevés de gisements et les commandes correspondant à la mission',async()=>{
+  const {cityPanel}=await import('../src/campaign-panel.js?v=8.6.0');
+  const s=createCampaign(93,'passes','solo',65),u=skimmer(s);
+  const city=cityPanel(s);
+  assert.equal((city.match(/data-rts-act="locate-deposit"/g)||[]).length,4);
+  assert.match(city,/data-rts-act="send-scout"/);
+  assert.doesNotMatch(city,/data-rts-act="locate-scout"/);
+  assert.ok(orderUnits(s,0,[u.id],'explore').ok);
+  assert.match(cityPanel(s),/data-rts-act="locate-scout"/);
+});
