@@ -1,9 +1,9 @@
-import {CONTRACTS,POST_NAMES} from './trade.js?v=8.4.0';
+import {CONTRACTS,POST_NAMES} from './trade.js?v=8.6.0';
 import { artUrl } from './art-url.js?v=6.0.0';
 import { BIOMES } from './world.js?v=6.0.0';
-import { groundArt, terrainOf } from './terrain.js?v=8.4.0';
-import { MAPS, RES, SIDE, STRUCTURES, UNITS, mapDistance, mapKey } from './strategy-rules.js?v=8.4.0';
-import { atlas, buildReason, routeDistance, unitCell, vision } from './strategy-engine.js?v=8.4.0';
+import { groundArt, terrainOf } from './terrain.js?v=8.6.0';
+import { MAPS, RES, SIDE, STRUCTURES, UNITS, mapDistance, mapKey } from './strategy-rules.js?v=8.6.0';
+import { atlas, buildReason, routeDistance, unitCell, vision } from './strategy-engine.js?v=8.6.0';
 
 const NS='http://www.w3.org/2000/svg';
 const TEAM=['#77f4cf','#ff926c'];
@@ -192,6 +192,10 @@ export class BattleView {
     push(this.points[this.chart.relay],'#ffe6a0',2.3);
     for(const b of this.s.buildings)if(!b.side||mask[b.cell])push(this.points[b.cell],TEAM[b.side],b.type==='forum'?2.7:1.7);
     for(const u of this.s.units)if(!u.side||mask[unitCell(u,this.s.size)])push(this.point(u.x,u.y),u.type==='caravan'?'#ffd288':TEAM[u.side],u.type==='caravan'?1.9:1.1);
+    for(const scout of this.s.units.filter(u=>!u.side&&u.order.kind==='explore')){
+      const p=this.miniPos(this.point(scout.x,scout.y));
+      dots.push(`<circle cx="${round(p.x)}" cy="${round(p.y)}" r="3" fill="none" stroke="#86e2d5" stroke-width=".9"/>`);
+    }
     if(this.s.alarm&&this.s.tick-this.s.alarm.tick<88){
       const p=this.miniPos(this.points[this.s.alarm.cell]);
       dots.push(`<circle cx="${round(p.x)}" cy="${round(p.y)}" r="4.5" fill="none" stroke="#ffa677" stroke-width="1.3"/>`);
@@ -283,13 +287,30 @@ export class BattleView {
       const next=previous?previous.nextElementSibling:this.layers.pieces.firstElementChild;if(next!==g)this.layers.pieces.insertBefore(g,next);previous=g;
     }
     for(const [k,g] of this.pieces)if(!alive.has(k)){g.remove();this.pieces.delete(k);}
-    const orders=[];
+    const orders=[],markedSites=new Set();
+    function markSite(id,p,index){
+      if(markedSites.has(id))return;
+      markedSites.add(id);
+      orders.push(`<g transform="translate(${p.x} ${p.y-30})" aria-hidden="true"><circle r="10" fill="#16383e" stroke="#f4cf85" stroke-width="2"/><text y="4" text-anchor="middle" fill="#fff5db" font-size="12" font-weight="bold">${index}</text></g>`);
+    }
     for(const u of s.units.filter(u=>!u.side&&selectedKeys.has('e'+u.id)).slice(0,8)){
       const dest=u.order.cell;if(dest===undefined)continue;
       const a=this.point(u.x,u.y),b=this.points[dest],kind=u.order.kind;
-      const color=kind==='trade'?'#ffd682':kind==='escort'?'#9ef2dc':kind==='patrol'?'#a8cafa':'#ffe5a1';
+      const color=kind==='explore'||kind==='scout-home'?'#86e2d5':kind==='trade'?'#ffd682':kind==='escort'?'#9ef2dc':kind==='patrol'?'#a8cafa':'#ffe5a1';
       let path='M'+a.x+' '+a.y+'L'+b.x+' '+b.y;
-      if(kind==='trade'){
+      if(kind==='assist'&&u.order.nextSites?.length){
+        markSite(u.order.target,b,1);
+        for(const [i,id] of u.order.nextSites.entries()){
+          const site=s.buildings.find(building=>building.id===id);
+          if(!site)continue;
+          const p=this.points[site.cell];path+='L'+p.x+' '+p.y;
+          markSite(id,p,i+2);
+        }
+      }
+      if(kind==='explore'){
+        orders.push(`<g transform="translate(${b.x} ${b.y})" fill="none" stroke="#86e2d5" stroke-width="2"><ellipse rx="15" ry="8"/><path d="M-19 0h8m22 0h8M0-12v6m0 12v6"/></g>`);
+      }
+      if(kind==='trade'||kind==='explore'){
         path='M'+a.x+' '+a.y;
         let pen=true;
         for(const cell of u.path){

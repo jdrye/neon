@@ -1,14 +1,14 @@
-import {workforce} from './workforce.js?v=8.4.0';
-import {tradeOffice} from './trade-panel.js?v=8.4.0';
+import {workforce} from './workforce.js?v=8.6.0';
+import {tradeOffice} from './trade-panel.js?v=8.6.0';
 import {GOALS} from './engine.js?v=6.0.0';
 import {CHAPTERS,RIGS} from './frontier.js?v=6.0.0';
 import {SURVEYS} from './survey.js?v=6.0.0';
-import {sharedCost} from './colony-rules.js?v=8.4.0';
-import {RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.4.0';
-import {buildReason,ready} from './strategy-engine.js?v=8.4.0';
-import {districtRates,goalTexts} from './campaign.js?v=8.4.0';
-import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.4.0';
-import {button,picture} from './strategy-hud.js?v=8.4.0';
+import {sharedCost} from './colony-rules.js?v=8.6.0';
+import {GATHERED,RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.6.0';
+import {buildReason,ready,unitsOf} from './strategy-engine.js?v=8.6.0';
+import {districtRates,goalTexts} from './campaign.js?v=8.6.0';
+import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.6.0';
+import {button,picture} from './strategy-hud.js?v=8.6.0';
 
 function decisions(s) {
   const c=s.campaign,chapter=CHAPTERS[c.decisions.length];
@@ -30,6 +30,40 @@ function workforcePanel(s){
   return '<section class="civic-block"><h3>Intendance des pionniers</h3><p>'+idle.length+' '+(idle.length===1?'libre':'libres')+' sur '+workers.length+(occupied?' · '+occupied+' à d’autres tâches':'')+(returning?' · '+returning+' en dernière livraison':'')+'</p>'+rows+
     button('balance','Répartir les libres','',!idle.length,'Renforcer en priorité les récoltes les moins dotées')+'</section>';
 }
+function constructionPanel(s){
+  const sites=s.buildings.filter(b=>!b.side&&!b.ready);
+  if(!sites.length)return '';
+  const crews=new Map(sites.map(b=>[b.id,{active:0,waiting:0}]));
+  for(const u of s.units){
+    if(u.side||u.order.kind!=='assist')continue;
+    const current=crews.get(u.order.target);
+    if(current)current.active++;
+    for(const id of u.order.nextSites||[]){const crew=crews.get(id);if(crew)crew.waiting++;}
+  }
+  const rows=sites.map(b=>{
+    const d=STRUCTURES[b.type],crew=crews.get(b.id),percent=Math.floor(100*b.work/d.time);
+    const status=crew.active?crew.active+(crew.active===1?' pionnier affecté':' pionniers affectés'):crew.waiting?'Équipe attendue':'Sans équipe';
+    return button('inspect-site',picture(d.art)+'<span><b>'+d.name+'</b><small>'+status+'</small></span><strong>'+percent+' %</strong>',String(b.id),false,'Voir ce chantier sur la carte');
+  });
+  return '<section class="civic-block"><h3>Suivi des chantiers</h3><div class="site-list">'+rows.join('')+'</div></section>';
+}
+function scoutingPanel(s){
+  const known=s.teams[0].explored,percent=Math.floor(100*known.reduce((n,cell)=>n+cell,0)/known.length);
+  const scouts=unitsOf(s,0,'skimmer'),active=scouts.filter(u=>['explore','scout-home'].includes(u.order.kind));
+  const posts=s.campaign.trade.posts.filter(cell=>known[cell]).length;
+  const deposits=s.nodes.filter(n=>known[n.cell]);
+  const markers=GATHERED.map(key=>{
+    const count=deposits.filter(n=>n.kind===key).length,d=RES[key];
+    return button('locate-deposit',picture(d.art)+' '+d.name+' · '+count,key,!count,'Centrer la carte sur le prochain site de '+d.name.toLowerCase());
+  }).join('');
+  return `<section class="civic-block survey-office"><h3>Reconnaissance</h3>
+    <div class="survey-coverage"><span>Bassin cartographié</span><strong>${percent} %</strong></div>
+    <progress max="100" value="${percent}" aria-label="Part du bassin cartographiée"></progress>
+    <p>${posts} / ${s.campaign.trade.posts.length} comptoirs reconnus</p>
+    <h4>Gisements cartographiés</h4><div class="survey-deposits">${markers}</div>
+    <div class="rts-buttons">${button('send-scout','Envoyer un Voltigeur libre','',!scouts.some(u=>u.order.kind==='idle'))}
+    ${active.map(u=>button('locate-scout','Voir le Voltigeur '+u.id+(u.order.kind==='scout-home'?' · retour':' · exploration'),String(u.id))).join('')}</div></section>`;
+}
 export function cityPanel(s) {
   const c=s.campaign,goal=GOALS.findIndex((_,i)=>!c.claimed.includes(i)),rate=districtRates(s);
   const counts=new Map();
@@ -38,7 +72,7 @@ export function cityPanel(s) {
     ${goal<0?'<p>Les sept objectifs de la métropole sont accomplis.</p>':`<p><strong>${GOALS[goal].name}</strong><br>${goalTexts[goal]}<br><small>Prime · ${costText(sharedCost(GOALS[goal].reward))}</small></p>`}
     <div class="rts-buttons">${button('open-build','Ouvrir les chantiers')}</div>
     ${c.charters.length?`<p>${c.charters.length} installation(s) issue(s) des archives attendent un emplacement gratuit dans les chantiers.</p>`:''}</section>
-    ${workforcePanel(s)}${tradeOffice(s)}${decisions(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
+    ${constructionPanel(s)}${workforcePanel(s)}${scoutingPanel(s)}${tradeOffice(s)}${decisions(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
     <div class="civic-rates">${Object.entries(rate).filter(([,n])=>n).map(([k,n])=>`<span>${picture(RES[k].art)} +${n} ${RES[k].name.toLowerCase()}</span>`).join('')}</div></section>
     <section class="civic-block"><h3>Installations en service</h3><div class="civic-facilities">${[...counts].map(([type,bs])=>button('inspect-type',`${picture(STRUCTURES[type].art)}<span>${STRUCTURES[type].name}</span><b>${bs.length}</b>`,type)).join('')}</div></section>`;
 }
