@@ -105,3 +105,10 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
 #rts-screen .site-list button { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px; text-align:left; }
 .site-list img { width:32px; height:32px; object-fit:contain; }
 .site-list small { display:block; font-size:.8em; }
+
+.survey-coverage { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.survey-office progress { display:block; width:100%; height:7px; margin:5px 0 8px; accent-color:#87d9cd; }
+
+.survey-office h4 { margin:9px 0 4px; font-size:12px; }
+.survey-deposits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; margin-bottom:8px; }
+.survey-deposits img { width:20px; height:20px; object-fit:contain; vertical-align:middle; }

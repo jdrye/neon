@@ -1,15 +1,15 @@
-import {manageWorkforce} from './workforce.js?v=8.5.0';
-import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.5.0';
+import {manageWorkforce} from './workforce.js?v=8.6.0';
+import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.6.0';
 import { randomSeed } from './world.js?v=6.0.0';
-import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.5.0';
-import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.5.0';
-import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.5.0';
-import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.5.0';
-import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.5.0';
-import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.5.0';
-import {cityPanel, roverPanel} from './campaign-panel.js?v=8.5.0';
-import { BattleView } from './strategy-view.js?v=8.5.0';
-import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.5.0';
+import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.6.0';
+import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.6.0';
+import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.6.0';
+import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.6.0';
+import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.6.0';
+import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.6.0';
+import {cityPanel, roverPanel} from './campaign-panel.js?v=8.6.0';
+import { BattleView } from './strategy-view.js?v=8.6.0';
+import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.6.0';
 
 export function mountCampaign(root,baseKey) {
   const saveKey=campaignKey(baseKey);
@@ -257,6 +257,24 @@ export function mountCampaign(root,baseKey) {
     if(['patrol','escort'].includes(action)&&!group().some(u=>isMilitary(u.type))){speak('Sélectionnez une unité militaire.');return;}
     if(action==='build')repeatingBuild=false;
     if(action==='build'||['advance','rally','target','escort','patrol'].includes(action)){mode=action==='build'?'build:'+key:action;cursor=item?.cell??atlas(state).home;buildMenu=false;paint();view.svg.focus({preventScroll:true});return;}
+    if(action==='locate-deposit'){
+      const home=atlas(state).home,known=state.teams[0].explored;
+      const sites=state.nodes.filter(n=>n.kind===key&&known[n.cell]).sort((a,b)=>mapDistance(state.size,home,a.cell)-mapDistance(state.size,home,b.cell));
+      if(!sites.length)return;
+      const index=(sites.findIndex(n=>n.cell===cursor)+1)%sites.length,site=sites[index];
+      cursor=site.cell;view.focus(cursor);
+      const stock=vision(state,0)[cursor]?(site.left?site.left+' unités disponibles':'gisement épuisé'):'dernière position connue';
+      speak(RES[key].name+' · site '+(index+1)+' sur '+sites.length+' · '+stock);paint();return;
+    }
+    if(action==='send-scout'){
+      const scout=unitsOf(state,0,'skimmer').find(u=>u.order.kind==='idle');
+      if(scout)apply(orderUnits(state,0,[scout.id],'explore'));return;
+    }
+    if(action==='locate-scout'){
+      const scout=unitsOf(state,0,'skimmer').find(u=>u.id===Number(key));
+      if(scout)select(['e'+scout.id],true);return;
+    }
+    if(action==='explore'||action==='scout-home'){apply(orderUnits(state,0,ids(),action));return;}
     if(action==='stop'){apply(orderUnits(state,0,ids(),'stop'));return;}
     if(action==='harvest'){let given=0;for(const u of group().filter(u=>u.type==='worker')){const c=nearestSource(state,0,unitCell(u,state.size),key);if(c!==null&&orderUnits(state,0,[u.id],'gather',c).ok)given++;}apply(given?{ok:true,message:`${given} pionnier(s) affecté(s) aux ${RES[key].name.toLowerCase()}.`}:{ok:false,message:'Explorez la carte pour repérer cette ressource.'});return;}
     if(['age','unit','tech'].includes(action)&&b){apply(enqueue(state,0,b.id,action,key));return;}

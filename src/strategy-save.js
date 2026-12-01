@@ -1,5 +1,5 @@
-import { GATHERED, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, UNITS, isMilitary, populationLimit, validSize } from './strategy-rules.js?v=8.5.0';
-import { atlas, jobDef, refreshVision } from './strategy-engine.js?v=8.5.0';
+import { GATHERED, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, UNITS, isMilitary, populationLimit, validSize } from './strategy-rules.js?v=8.6.0';
+import { atlas, jobDef, refreshVision } from './strategy-engine.js?v=8.6.0';
 
 export const MAX_SAVE_LENGTH = 3_000_000;
 const finite = (n,lo,hi) => Number.isFinite(n)&&n>=lo&&n<=hi;
@@ -27,7 +27,7 @@ export function readMatch(raw) {
           if(!choices.some(cost=>Object.keys(j.paid).length===Object.keys(cost).length&&Object.entries(cost).every(([k,n])=>j.paid[k]===n)))return null;}}}
     const foundations=new Map(s.buildings.filter(b=>!b.ready).map(b=>[b.id,b]));
     for(const u of s.units){if(!owns(UNITS,u.type)||!finite(u.x,0,size-1)||!finite(u.y,0,size-1)||u.hp>UNITS[u.type].hp+.01||!cell(u.anchor)||!finite(u.work,0,1e9)||!Array.isArray(u.path)||u.path.length>count||!u.path.every(cell))return null;
-      const o=u.order;if(!o||!['idle','move','advance','attack','gather','repair','assist','staff','trade','escort','patrol'].includes(o.kind)||o.kind!=='idle'&&!cell(o.cell)||o.kind==='gather'&&!owns(RES,o.resource))return null;
+      const o=u.order;if(!o||!['idle','move','advance','attack','gather','repair','assist','staff','trade','escort','patrol','explore','scout-home'].includes(o.kind)||o.kind!=='idle'&&!cell(o.cell)||o.kind==='gather'&&!owns(RES,o.resource))return null;
       if(o.nextSites!==undefined){
         const queue=o.nextSites,current=foundations.get(o.target);
         if(u.type!=='worker'||o.kind!=='assist'||current?.side!==u.side||current.cell!==o.cell||
@@ -36,9 +36,12 @@ export function readMatch(raw) {
       }
       if(o.release!==undefined&&(o.kind!=='gather'||o.release!==true||!o.delivering||!u.cargo||u.type!=='worker'))return null;
       if(o.kind==='trade'&&(!s.campaign||u.type!=='caravan'))return null;
+      if((o.kind==='explore'||o.kind==='scout-home')&&u.type!=='skimmer')return null;
       if(o.kind==='patrol'&&(!isMilitary(u.type)||!cell(o.other)))return null;
       if(o.kind==='escort'&&(!isMilitary(u.type)||!Number.isSafeInteger(o.target)||o.target<0))return null;
-      if(typeof u.goal!=='string'||u.goal.length>75||u.cargo&&(!owns(RES,u.cargo.kind)||!finite(u.cargo.n,0,14)))return null;}
+      if(typeof u.goal!=='string'||u.goal.length>75||u.cargo&&(!owns(RES,u.cargo.kind)||!finite(u.cargo.n,0,14)))return null;
+      if(o.kind==='explore'){u.path=[];u.goal='';}
+    }
     const deposits=atlas(s).deposits;if(s.nodes.length!==deposits.length||!s.nodes.every((n,i)=>n.cell===deposits[i].cell&&n.kind===deposits[i].kind&&finite(n.left,0,deposits[i].amount)))return null;
     if(!Number.isSafeInteger(s.nextId)||s.nextId<=Math.max(0,...ids)||!Number.isSafeInteger(s.rev)||s.rev<0||!finite(s.ai?.lastRaid,0,s.tick/4)||![-1,0,1].includes(s.relay?.owner)||![-1,0,1].includes(s.relay.contender)||!finite(s.relay.progress,0,12))return null;
     if(s.result!==null&&(![-1,0,1].includes(s.result?.winner)||!['forum','spire'].includes(s.result?.reason)))return null;

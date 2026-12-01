@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.5.0';
-import {readCampaign} from '../src/campaign-save.js?v=8.5.0';
-import {atlas,buildReason,construct,makeBuilding,ready,unitsOf} from '../src/strategy-engine.js?v=8.5.0';
-import {launchRover} from '../src/campaign-rover.js?v=8.5.0';
+import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.6.0';
+import {readCampaign} from '../src/campaign-save.js?v=8.6.0';
+import {atlas,buildReason,construct,makeBuilding,ready,unitsOf} from '../src/strategy-engine.js?v=8.6.0';
+import {launchRover} from '../src/campaign-rover.js?v=8.6.0';
 
 test('la colonie libre récolte, bâtit et explore au-delà du délai des raids et reprend sans Cendre',()=>{
   for(const size of [27,85]){

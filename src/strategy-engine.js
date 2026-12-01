@@ -1,5 +1,6 @@
-import {IMPROVEMENTS} from './colony-rules.js?v=8.5.0';
-import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.5.0';
+import {scoutingRoute} from './scouting.js?v=8.6.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.6.0';
+import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.6.0';
 
 const deny = message => ({ok:false,message});
 const done = message => ({ok:true,message});
@@ -196,6 +197,21 @@ export function orderUnits(s,side,ids,kind,cell,targetId) {
   if(!group.length)return deny('Sélectionnez au moins une unité.');
   const target=[...s.units,...s.buildings].find(e=>e.id===targetId&&e.hp>0);
   if(kind==='stop'){for(const u of group){resetOrder(u,{kind:'idle'});u.anchor=unitCell(u,s.size);}return done('Ordre de halte.');}
+  if(kind==='explore'||kind==='scout-home'){
+    const scouts=group.filter(u=>u.type==='skimmer');
+    const forum=ready(s,side,'forum')[0];
+    if(!scouts.length||!forum)return deny('Sélectionnez un Voltigeur rattaché à un forum.');
+    let sent=0;
+    for(const scout of scouts){
+      if(kind==='explore'){
+        if(planScouting(s,scout))sent++;
+      }else if(routeDistance(s,unitCell(scout,s.size),forum.cell)>=0){
+        resetOrder(scout,{kind,cell:forum.cell});sent++;
+      }
+    }
+    if(!sent)return deny(kind==='explore'?'Les secteurs accessibles sont déjà cartographiés.':'Aucun passage vers le forum.');
+    return done(kind==='explore'?'Reconnaissance lancée.':'Rappel au forum transmis.');
+  }
   if(kind==='escort'){
     const protectedUnit=escortTarget(s,side,targetId);
     if(!protectedUnit)return deny('Désignez un convoi, un pionnier ou le rover de votre camp.');
@@ -414,8 +430,36 @@ function pointXY(s,e){const p=where(s,e);return {x:p.x,y:p.y};}
 function escortTarget(s,side,id) {
   return id===0&&side===0?s.campaign?.rover:s.units.find(e=>e.id===id&&same(e,side)&&!isMilitary(e.type));
 }
+function planScouting(s,u){
+  const others=unitsOf(s,u.side,'skimmer').filter(v=>v!==u&&v.order.kind==='explore').map(v=>v.order.cell);
+  const path=scoutingRoute(s.size,unitCell(u,s.size),s.teams[u.side].explored,nav(s).blocked,UNITS.skimmer.sight,others);
+  if(!path.length)return false;
+  const cell=path.at(-1);
+  resetOrder(u,{kind:'explore',cell});
+  u.path=path;u.goal=`${cell}:0:${s.rev}`;
+  return true;
+}
+function scoutStep(s,u){
+  if(u.order.kind==='explore'){
+    const contact=nearestEnemy(s,u.side,u,UNITS.skimmer.sight);
+    if(!contact){
+      if(u.path.length&&u.goal===`${u.order.cell}:0:${s.rev}`||planScouting(s,u)){
+        if(travel(s,u,u.order.cell))refreshVision(s);
+        return;
+      }
+    }
+    const forum=ready(s,u.side,'forum')[0];
+    if(!u.side)notify(s,contact?'Reconnaissance · présence ennemie repérée. Repli au forum.':'Reconnaissance · les secteurs accessibles sont cartographiés.');
+    if(forum)resetOrder(u,{kind:'scout-home',cell:forum.cell});
+  }
+  if(u.order.kind==='scout-home'&&routeDistance(s,unitCell(u,s.size),u.order.cell)>=0){
+    if(!travel(s,u,u.order.cell,1.45))return;
+  }
+  resetOrder(u,{kind:'idle'});u.anchor=unitCell(u,s.size);
+}
 function militaryStep(s,u,hits) {
   const def=UNITS[u.type],order=u.order,visible=vision(s,u.side);
+  if(order.kind==='explore'||order.kind==='scout-home'){scoutStep(s,u);return;}
   let enemy=null;
   if(order.kind==='escort'){
     const ward=escortTarget(s,u.side,order.target);

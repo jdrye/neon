@@ -22,9 +22,9 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     return evaluate(`(async () => {
       const s = ${snapshot};
       const module = (file,version) => import(location.protocol === 'file:' ? 'neon/'+file+'.js' : './src/'+file+'.js?v='+version);
-      const {atlas,buildReason} = await module('strategy-engine','8.5.0');
-      const {terrainOf} = await module('terrain','8.5.0');
-      const {mapDistance} = await module('strategy-rules','8.5.0');
+      const {atlas,buildReason} = await module('strategy-engine','8.6.0');
+      const {terrainOf} = await module('terrain','8.6.0');
+      const {mapDistance} = await module('strategy-rules','8.6.0');
       const svg = document.querySelector('#rts-map'), map = atlas(s);
       const mesh = terrainOf(map.cells), type = ${JSON.stringify(type)};
       const tiles = map.cells.filter(t => !buildReason(s, 0, type, t.cell))
@@ -265,5 +265,20 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   const firstSite=await evaluate(`(${snapshot}).buildings.find(b=>b.type==='hangar').id`);
   await use('inspect-site',String(firstSite));await use('cancel-site');
   await stateIs("s.units.some(u=>u.order.kind==='assist'&&s.buildings.some(b=>b.id===u.order.target&&b.type==='house'))",'l’équipe passe au chantier suivant après annulation');
+  await use('panel','city');
+  await use('locate-deposit','wood');
+  await appears('[data-rts-act="send-scout"]','reconnaissance après consultation du bois');
+  await use('locate-deposit','wood');
+  if(!await evaluate("document.querySelector('#rts-radio').textContent.includes('site 2 sur')"))throw Error('Parcours des gisements de bois');
+  const charted=await evaluate(`(${snapshot}).teams[0].explored.reduce((a,b)=>a+b,0)`);
+  await use('send-scout');
+  await stateIs("s.units.some(u=>u.type==='skimmer'&&u.order.kind==='explore')",'départ du Voltigeur');
+  await use('pause');
+  await stateIs(`s.teams[0].explored.reduce((a,b)=>a+b,0)>${charted+12}`,'découverte physique du bassin');
+  await use('pause');await use('locate-scout');
+  await capture('reconnaissance');
+  await call('Page.reload');await appears('#rts-map[data-paused="true"]','reprise de la reconnaissance');
+  await use('scout-home');
+  await stateIs("s.units.some(u=>u.type==='skimmer'&&u.order.kind==='scout-home')",'rappel après reprise');
   console.log(name+' · partie unique, défense, construction civile, rover, migration et HTML autonome validés.');
 }
