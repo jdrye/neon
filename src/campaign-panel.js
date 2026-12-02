@@ -1,14 +1,14 @@
-import {workforce} from './workforce.js?v=8.6.0';
-import {tradeOffice} from './trade-panel.js?v=8.6.0';
+import {workforce} from './workforce.js?v=8.7.0';
+import {tradeOffice} from './trade-panel.js?v=8.7.0';
 import {GOALS} from './engine.js?v=6.0.0';
 import {CHAPTERS,RIGS} from './frontier.js?v=6.0.0';
 import {SURVEYS} from './survey.js?v=6.0.0';
-import {sharedCost} from './colony-rules.js?v=8.6.0';
-import {GATHERED,RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.6.0';
-import {buildReason,ready,unitsOf} from './strategy-engine.js?v=8.6.0';
-import {districtRates,goalTexts} from './campaign.js?v=8.6.0';
-import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.6.0';
-import {button,picture} from './strategy-hud.js?v=8.6.0';
+import {sharedCost} from './colony-rules.js?v=8.7.0';
+import {GATHERED,RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.7.0';
+import {buildReason,ready,unitsOf} from './strategy-engine.js?v=8.7.0';
+import {districtRates,goalTexts} from './campaign.js?v=8.7.0';
+import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.7.0';
+import {button,picture} from './strategy-hud.js?v=8.7.0';
 
 function decisions(s) {
   const c=s.campaign,chapter=CHAPTERS[c.decisions.length];
@@ -64,13 +64,29 @@ function scoutingPanel(s){
     <div class="rts-buttons">${button('send-scout','Envoyer un Voltigeur libre','',!scouts.some(u=>u.order.kind==='idle'))}
     ${active.map(u=>button('locate-scout','Voir le Voltigeur '+u.id+(u.order.kind==='scout-home'?' · retour':' · exploration'),String(u.id))).join('')}</div></section>`;
 }
+export function architecturePanel(s){
+  const built=new Set(s.buildings.filter(b=>!b.side).map(b=>b.type));
+  const hasWorkers=unitsOf(s,0,'worker').length>0;
+  const cards=Object.entries(STRUCTURES).sort(([,a],[,b])=>a.age-b.age||a.name.localeCompare(b.name,'fr'));
+  const sections=[1,2,3].map(age=>{
+    const tiles=cards.filter(([,d])=>d.age===age).map(([key,d])=>{
+      const owned=built.has(key),reason=owned?'':buildReason(s,0,key)||(!hasWorkers?'Pionnier requis':'');
+      const command=owned?'Voir sur la carte':'Placer';
+      const note=key==='spire'&&s.level==='solo'?'Monument orbital de votre colonie.':d.note;
+      const body=picture(d.art)+'<b>'+d.name+'</b><small>'+(reason||command)+'</small>';
+      return '<button type="button" class="architecture-tile" data-rts-act="architecture-site" data-key="'+key+'" title="'+note+'" '+(reason?'disabled':'')+'>'+body+'</button>';
+    }).join('');
+    return '<section><h3>Âge '+['I','II','III'][age-1]+'</h3><div class="architecture-grid">'+tiles+'</div></section>';
+  }).join('');
+  return '<header><h2>Catalogue des bâtiments</h2>'+button('back','Fermer')+'</header>'+sections;
+}
 export function cityPanel(s) {
   const c=s.campaign,goal=GOALS.findIndex((_,i)=>!c.claimed.includes(i)),rate=districtRates(s);
   const counts=new Map();
   for(const b of ready(s,0)){const group=counts.get(b.type)||[];group.push(b);counts.set(b.type,group);}
   return `<section class="civic-block"><h3>${c.peace?'Le bassin pacifié':'La cité d’Aurore'}</h3>
     ${goal<0?'<p>Les sept objectifs de la métropole sont accomplis.</p>':`<p><strong>${GOALS[goal].name}</strong><br>${goalTexts[goal]}<br><small>Prime · ${costText(sharedCost(GOALS[goal].reward))}</small></p>`}
-    <div class="rts-buttons">${button('open-build','Ouvrir les chantiers')}</div>
+    <div class="rts-buttons">${button('open-build','Ouvrir les chantiers')}${button('architecture','Catalogue des bâtiments')}</div>
     ${c.charters.length?`<p>${c.charters.length} installation(s) issue(s) des archives attendent un emplacement gratuit dans les chantiers.</p>`:''}</section>
     ${constructionPanel(s)}${workforcePanel(s)}${scoutingPanel(s)}${tradeOffice(s)}${decisions(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
     <div class="civic-rates">${Object.entries(rate).filter(([,n])=>n).map(([k,n])=>`<span>${picture(RES[k].art)} +${n} ${RES[k].name.toLowerCase()}</span>`).join('')}</div></section>

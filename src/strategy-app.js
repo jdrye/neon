@@ -1,15 +1,15 @@
-import {manageWorkforce} from './workforce.js?v=8.6.0';
-import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.6.0';
+import {manageWorkforce} from './workforce.js?v=8.7.0';
+import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.7.0';
 import { randomSeed } from './world.js?v=6.0.0';
-import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.6.0';
-import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.6.0';
-import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.6.0';
-import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.6.0';
-import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.6.0';
-import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.6.0';
-import {cityPanel, roverPanel} from './campaign-panel.js?v=8.6.0';
-import { BattleView } from './strategy-view.js?v=8.6.0';
-import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.6.0';
+import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.7.0';
+import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.7.0';
+import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.7.0';
+import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.7.0';
+import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.7.0';
+import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.7.0';
+import {architecturePanel, cityPanel, roverPanel} from './campaign-panel.js?v=8.7.0';
+import { BattleView } from './strategy-view.js?v=8.7.0';
+import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.7.0';
 
 export function mountCampaign(root,baseKey) {
   const saveKey=campaignKey(baseKey);
@@ -135,10 +135,11 @@ export function mountCampaign(root,baseKey) {
     frame=requestAnimationFrame(loop);
   }
   function displaySheet(kind){if(!sheet)beforeSheet=paused;sheet=kind;paused=true;carry=0;let content='';
+    if(kind==='architecture')content=architecturePanel(state);
     if(kind==='help')content=helpMarkup(state);
     if(kind==='menu')content=`<h2>Colonie d’Aurore</h2><p>${fmtTime(state.tick*DT)} · ${AGES[state.teams[0].age-1]} · carte ${state.seed}</p><div class="rts-menu-actions">${button('back','Reprendre la partie')}${button('help','Commandes et objectifs')}${button('export','Exporter la sauvegarde')}${button('import','Importer une sauvegarde')}${button('sound',state.campaign.sound?'Couper l’ambiance sonore':'Activer l’ambiance sonore')}${button('setup','Fonder une nouvelle colonie')}</div>`;
     if(kind==='result'){const r=state.result,t=state.teams[0];content=`<h2>${r.winner===-1?'Égalité':'Victoire de Cendre'}</h2><p>${r.winner===-1?'Les deux cités ont atteint leur objectif au même instant.':r.reason==='spire'?'La Flèche de Cendre a terminé sa synchronisation.':'Le forum d’Aurore est tombé.'}</p><div class="rts-results"><span><b>${fmtTime(state.tick*DT)}</b>Durée</span><span><b>${t.age}</b>Âge atteint</span><span><b>${t.trained}</b>Unités formées</span></div>${button('setup','Fonder une nouvelle colonie')}${button('import','Importer une sauvegarde')}`;}
-    const el=byId('rts-sheet');el.hidden=false;el.innerHTML=`<div class="rts-sheet-card" role="dialog" aria-modal="true" aria-label="Conseil de commandement">${content}</div>`;
+    const el=byId('rts-sheet');el.hidden=false;el.innerHTML=`<div class="rts-sheet-card${kind==='architecture'?' architecture-sheet':''}" role="dialog" aria-modal="true" aria-label="${kind==='architecture'?'Catalogue des bâtiments':'Conseil de commandement'}">${content}</div>`;
     one('.rts-bar').inert=true;one('.rts-layout').inert=true;el.querySelector('button')?.focus();
   }
   function closeSheet(){sheet='';const el=byId('rts-sheet');if(el)el.hidden=true;one('.rts-bar').inert=false;one('.rts-layout').inert=false;paused=beforeSheet;lastFrame=performance.now();paint();view?.svg.focus({preventScroll:true});}
@@ -206,7 +207,11 @@ export function mountCampaign(root,baseKey) {
       else if(['map','size','level','reroll'].includes(action)){const el=byId('rts-seed');if(el.value&&el.checkValidity())options.seed=Number(el.value);if(action==='map')options.region=key;if(action==='level')options.level=key;if(action==='size')options.size=Number(key);if(action==='reroll')options.seed=randomSeed();openSetup();one(`[data-rts-act="${action}"]${key?`[data-key="${key}"]`:''}`)?.focus();}return;
     }
     if(action==='export'){exportGame();return;}if(action==='sound'){toggleSound();return;}
-    if(action==='back'){closeSheet();return;}if(action==='help'||action==='menu'){displaySheet(action);return;}if(action==='setup'){save();openSetup();return;}if(sheet||state.result)return;
+    if(action==='architecture-site'&&sheet==='architecture'&&Object.hasOwn(STRUCTURES,key)){
+      const owned=state.buildings.some(b=>!b.side&&b.type===key);
+      closeSheet();act(owned?'inspect-type':'plan-district',key);return;
+    }
+    if(action==='back'){closeSheet();return;}if(action==='help'||action==='menu'||action==='architecture'){displaySheet(action);return;}if(action==='setup'){save();openSetup();return;}if(sheet||state.result)return;
     const item=selected()[0],b=item?.kind==='building'?item.e:null;
     if(action==='panel'){if(!['orders','city','rover'].includes(key))return;panel=key;mode='';dirty=true;paint();one('.rts-dock').scrollTop=0;return;}
     if(action==='balance'||action==='hire'||action==='release'){apply(manageWorkforce(state,action,key));return;}

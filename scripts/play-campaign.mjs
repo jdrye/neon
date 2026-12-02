@@ -22,9 +22,9 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     return evaluate(`(async () => {
       const s = ${snapshot};
       const module = (file,version) => import(location.protocol === 'file:' ? 'neon/'+file+'.js' : './src/'+file+'.js?v='+version);
-      const {atlas,buildReason} = await module('strategy-engine','8.6.0');
-      const {terrainOf} = await module('terrain','8.6.0');
-      const {mapDistance} = await module('strategy-rules','8.6.0');
+      const {atlas,buildReason} = await module('strategy-engine','8.7.0');
+      const {terrainOf} = await module('terrain','8.7.0');
+      const {mapDistance} = await module('strategy-rules','8.7.0');
       const svg = document.querySelector('#rts-map'), map = atlas(s);
       const mesh = terrainOf(map.cells), type = ${JSON.stringify(type)};
       const tiles = map.cells.filter(t => !buildReason(s, 0, type, t.cell))
@@ -233,6 +233,20 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await use('balance');
   await stateIs(onCrystal+"===1",'répartition des pionniers libres');
   await capture('intendance');
+  await use('architecture');
+  await evaluate(`(async()=>{
+    const cards=[...document.querySelectorAll('.architecture-tile img')];
+    if(cards.length!==23||new Set(cards.map(el=>el.src)).size!==cards.length)throw Error('Illustrations du catalogue');
+    await Promise.all(cards.map(el=>el.decode()));
+  })()`);
+  await capture('architecture');
+  await use('architecture-site','depot');
+  const depotPlot=await locatePlot('depot');
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',...depotPlot.point});
+  const depotArt=await evaluate("window.keplerPictures['rts-depot']");
+  await waitFor(()=>evaluate(`[...document.querySelectorAll('#rts-map image')].some(el=>el.getAttribute('href')===${JSON.stringify(depotArt)})`),'aperçu du dépôt');
+  await use('cancel');
+  await use('panel','city');
   await use('inspect-type','forum');
   const rallyPoint=await evaluate(`(() => {
     for(const node of document.querySelectorAll('[data-rts-object][aria-label="Bois"]')){

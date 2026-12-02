@@ -1,4 +1,4 @@
-import {grid,mapDistance} from './strategy-rules.js?v=8.6.0';
+import {grid,mapDistance} from './strategy-rules.js?v=8.7.0';
 
 // Search explored ground only. Score observation points by new terrain in sight
 // and walking distance. Row totals keep scoring affordable on the largest map.

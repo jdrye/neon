@@ -1,6 +1,6 @@
-import {knownPost,planCommerce,scoutPost} from './trade.js?v=8.6.0';
-import { DT, LEVELS, SIDE, UNITS, isMilitary, apart, grid, populationLimit, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.6.0';
-import { atlas, buildReason, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, routeDistance, tickSimulation, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.6.0';
+import {knownPost,planCommerce,scoutPost} from './trade.js?v=8.7.0';
+import { DT, LEVELS, SIDE, UNITS, isMilitary, apart, grid, populationLimit, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.7.0';
+import { atlas, buildReason, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, routeDistance, tickSimulation, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.7.0';
 
 // The rival pays through the same public orders as the player. Difficulty changes
 // how often it plans, which investments it prioritises and when it sends a group.

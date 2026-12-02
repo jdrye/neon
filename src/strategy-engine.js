@@ -1,6 +1,6 @@
-import {scoutingRoute} from './scouting.js?v=8.6.0';
-import {IMPROVEMENTS} from './colony-rules.js?v=8.6.0';
-import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.6.0';
+import {scoutingRoute} from './scouting.js?v=8.7.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.7.0';
+import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.7.0';
 
 const deny = message => ({ok:false,message});
 const done = message => ({ok:true,message});

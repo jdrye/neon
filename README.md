@@ -29,6 +29,10 @@ Dans **Cité → Intendance des pionniers**, utilisez **+** ou **−** pour ajus
 
 Dans **Cité → Reconnaissance**, envoyez un Voltigeur libre. Il suit les chemins déjà découverts jusqu’à des points d’observation qui dévoilent le terrain voisin. La cité affiche la part de carte explorée et les comptoirs reconnus. Cliquez sur une ressource pour parcourir ses gisements cartographiés. Un stock chiffré est affiché lorsque le site est en vue. Cliquez sur **Voir le Voltigeur** pour retrouver son trajet sur la carte, puis sur **Rappeler au forum** pour interrompre sa mission. Il se replie aussi de lui-même au premier contact ennemi ou lorsqu’il a cartographié tous les secteurs accessibles. Un ordre manuel prend la main à tout moment. La mission se poursuit après la reprise d’une sauvegarde.
 
+## Reconnaître les bâtiments
+
+Dans **Cité → Catalogue des bâtiments**, les 23 édifices sont illustrés et classés par âge. Cliquez sur un bâtiment déjà implanté pour le retrouver sur le terrain, ou sur **Placer** pour préparer son chantier. Le dépôt se reconnaît à sa grue jaune, la ferme à ses terrasses de céréales et l’atelier à son bras de montage. La parabole turquoise marque le relais du bassin.
+
 ## Programmer les chantiers sur PC
 
 Sélectionnez un ou plusieurs pionniers, appuyez sur **B** et choisissez un bâtiment. Maintenez **Maj** en cliquant sur les emplacements successifs. Un clic simple pose la dernière fondation. Pour varier les bâtiments, gardez les pionniers sélectionnés après un Maj + clic, ouvrez de nouveau le catalogue et placez le bâtiment suivant avec Maj. Chaque fondation réserve son terrain et consomme ses matériaux dès sa pose. Les numéros sur la carte indiquent l’ordre des travaux de l’équipe sélectionnée.
