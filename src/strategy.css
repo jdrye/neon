@@ -112,3 +112,13 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
 .survey-office h4 { margin:9px 0 4px; font-size:12px; }
 .survey-deposits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; margin-bottom:8px; }
 .survey-deposits img { width:20px; height:20px; object-fit:contain; vertical-align:middle; }
+
+#rts-sheet .architecture-sheet { width:min(940px,94vw); max-width:100%; padding:0 clamp(16px,2.4vw,32px) 24px; box-sizing:border-box; }
+.architecture-sheet header { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 0 10px; background:#253e38; border-bottom:1px solid #728271; }
+#rts-screen .architecture-sheet h2 { margin:0!important; font-size:clamp(22px,2.4vw,35px)!important; }
+#rts-screen .architecture-sheet h3 { margin:16px 0 7px; color:#e7c68c; font-size:16px; }
+.architecture-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); gap:6px; }
+#rts-screen .architecture-tile { display:grid; grid-template-rows:66px auto 1fr; justify-items:center; align-items:start; gap:3px; padding:7px; text-align:center; background:#172e30; }
+#rts-screen .architecture-tile:disabled { opacity:1; cursor:default; border-color:#41534c; }
+.architecture-tile img { width:92px; height:66px; object-fit:contain; }
+.architecture-tile b { font-size:13px; }.architecture-tile small { color:#b5c5b6; font-size:10px; line-height:1.25; }

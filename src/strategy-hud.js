@@ -1,11 +1,11 @@
-import {caravanOrders,postDescription} from './trade-panel.js?v=8.6.0';
-import {IMPROVEMENTS} from './colony-rules.js?v=8.6.0';
+import {caravanOrders,postDescription} from './trade-panel.js?v=8.7.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.7.0';
 import { artUrl } from './art-url.js?v=6.0.0';
-import { AGES, DT, GATHERED, LEVELS, MAPS, MAP_SIZES, RES, SIDE, STRUCTURES, STUDIES, TEAMS, TRANSITIONS, UNITS, isMilitary, costText, fmtTime } from './strategy-rules.js?v=8.6.0';
-import { buildReason, jobDef, jobCost, jobReason } from './strategy-engine.js?v=8.6.0';
+import { AGES, DT, GATHERED, LEVELS, MAPS, MAP_SIZES, RELAY_ART, RES, SIDE, STRUCTURES, STUDIES, TEAMS, TRANSITIONS, UNITS, isMilitary, costText, fmtTime } from './strategy-rules.js?v=8.7.0';
+import { buildReason, jobDef, jobCost, jobReason } from './strategy-engine.js?v=8.7.0';
 
-import {picture,button} from './command-ui.js?v=8.6.0';
-export {picture,button} from './command-ui.js?v=8.6.0';
+import {picture,button} from './command-ui.js?v=8.7.0';
+export {picture,button} from './command-ui.js?v=8.7.0';
 const prices=cost=>Object.entries(cost||{}).map(([k,n])=>`<span title="${RES[k].name}">${picture(RES[k].art)}${n}</span>`).join('');
 function card(act,key,d,reason,art) {return `<button type="button" class="rts-card" data-rts-act="${act}" data-key="${key}" title="${d.note} ${reason||costText(d.cost)}" ${reason?'disabled':''}>${art?picture(art):''}<span><b>${d.name}</b><small class="rts-price">${prices(d.cost)}</small>${reason?`<small class="rts-locked">${reason}</small>`:''}</span></button>`;}
 const crest='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 14 7-1 15-13 12L7 25 6 10Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10 23 10-14 11 15-9-5-6 8 2-10Z" fill="currentColor"/></svg>';
@@ -38,7 +38,7 @@ export function describe(s,items){
   if(!items.length)return `<div class="rts-selected"><div><small>COMMANDEMENT</small><h3>Aurore</h3><p>Choisissez des unités sur le terrain ou utilisez les sélections rapides.</p></div></div>`;
   const first=items[0];if(first.kind==='rover')return `<div class="rts-selected">${picture('rover')}<div><small>EXPLORATION</small><h3>Rover de Kepler</h3><p>Transmet ses observations à la cité.</p></div></div>`;
   if(first.kind==='post')return postDescription(first.e.index);
-  if(first.kind==='relay'){const r=s.relay;return `<div class="rts-selected">${picture('beacon')}<div><small>POINT DE CONTRÔLE</small><h3>Relais du bassin</h3><p>${r.owner<0?'Relais neutre':TEAMS[r.owner]} · ${r.contender>=0?`capture ${Math.floor(r.progress)} / 12 s`:'2 cristaux toutes les 8 s et vision locale'}</p></div></div>`;}
+  if(first.kind==='relay'){const r=s.relay;return `<div class="rts-selected">${picture(RELAY_ART)}<div><small>POINT DE CONTRÔLE</small><h3>Relais du bassin</h3><p>${r.owner<0?'Relais neutre':TEAMS[r.owner]} · ${r.contender>=0?`capture ${Math.floor(r.progress)} / 12 s`:'2 cristaux toutes les 8 s et vision locale'}</p></div></div>`;}
   if(first.kind==='node'){const n=first.e;return `<div class="rts-selected">${picture(RES[n.kind].art)}<div><small>GISEMENT</small><h3>${RES[n.kind].name}</h3><p>${first.visible?`${n.left} unités disponibles.`:'Dernière position connue.'} Assignez un pionnier pour exploiter ce site.</p></div></div>`;}
   const e=first.e,isUnit=first.kind==='unit',d=(isUnit?UNITS:STRUCTURES)[e.type];
   if(items.length>1){const counts={};for(const o of items)counts[o.e.type]=(counts[o.e.type]||0)+1;return `<div class="rts-selected">${picture(d.art)}<div><small>GROUPE D’AURORE</small><h3>${items.length} unités</h3><p>${Object.entries(counts).map(([k,n])=>`${n} × ${UNITS[k].name}`).join(' · ')}</p></div></div>`;}

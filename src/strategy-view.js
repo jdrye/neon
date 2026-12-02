@@ -1,13 +1,13 @@
-import {CONTRACTS,POST_NAMES} from './trade.js?v=8.6.0';
+import {CONTRACTS,POST_NAMES} from './trade.js?v=8.7.0';
 import { artUrl } from './art-url.js?v=6.0.0';
 import { BIOMES } from './world.js?v=6.0.0';
-import { groundArt, terrainOf } from './terrain.js?v=8.6.0';
-import { MAPS, RES, SIDE, STRUCTURES, UNITS, mapDistance, mapKey } from './strategy-rules.js?v=8.6.0';
-import { atlas, buildReason, routeDistance, unitCell, vision } from './strategy-engine.js?v=8.6.0';
+import { groundArt, terrainOf } from './terrain.js?v=8.7.0';
+import { MAPS, RELAY_ART, RES, SIDE, STRUCTURES, UNITS, mapDistance, mapKey } from './strategy-rules.js?v=8.7.0';
+import { atlas, buildReason, routeDistance, unitCell, vision } from './strategy-engine.js?v=8.7.0';
 
 const NS='http://www.w3.org/2000/svg';
 const TEAM=['#77f4cf','#ff926c'];
-const size={forum:[125,130],house:[81,82],barracks:[110,98],depot:[86,77],farm:[88,73],tower:[73,122],workshop:[91,88],spire:[104,138],worker:[36,47],guard:[44,49],watcher:[40,50],skimmer:[64,39],
+const size={forum:[125,130],house:[81,82],barracks:[110,98],depot:[94,81],farm:[96,76],tower:[73,122],workshop:[98,93],spire:[104,138],worker:[36,47],guard:[44,49],watcher:[40,50],skimmer:[64,39],
   market:[105,95],caravan:[68,51],solar:[85,73],pump:[79,80],greenhouse:[87,77],mine:[83,81],hangar:[91,80],wind:[86,112],residence:[89,100],
   hydroponics:[91,80],quarry:[97,82],synthesizer:[88,91],laboratory:[89,88],beacon:[91,113],lighthouse:[76,128],observatory:[90,99]};
 const sprite=(key,w,h,foot=6)=>`<image href="${artUrl(key)}" x="${-w/2}" y="${foot-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`;
@@ -26,7 +26,7 @@ function glyph(item,selected,state) {
     const w=type==='wood'?88:67,h=type==='wood'?90:type==='food'?46:62;
     return `<ellipse rx="${w*.40}" ry="${w*.21}" class="target-ring"/>${contact(w*.36)}${type==='wood'?`<g transform="translate(-15 -4)">${sprite(art,w*.68,h*.72)}</g>`:''}${sprite(art,w,h)}${type==='food'?`<g transform="translate(-8 -4)">${sprite('flowers',36,34)}</g><g fill="#efae59" stroke="#935337" stroke-width=".8"><circle cx="-17" cy="-12" r="2.1"/><circle cx="-13" cy="-13" r="2"/><circle cx="5" cy="-14" r="2.6"/><circle cx="9" cy="-16" r="2"/><circle cx="14" cy="-9" r="2.1"/></g>`:''}`;
   }
-  if(kind==='relay')return `<ellipse rx="37" ry="17" fill="#d4ba6540" stroke="${side>=0?TEAM[side]:'#ffdf99'}" stroke-dasharray="4 4" stroke-width="2"/>${sprite('beacon',50,73)}<path d="m0-87 6 6-6 6-6-6Z" fill="${side>=0?TEAM[side]:'#ffdf99'}" stroke="#35413b"/>`;
+  if(kind==='relay')return `<ellipse rx="37" ry="17" fill="#d4ba6540" stroke="${side>=0?TEAM[side]:'#ffdf99'}" stroke-dasharray="4 4" stroke-width="2"/>${sprite(RELAY_ART,68,76)}<path d="m0-87 6 6-6 6-6-6Z" fill="${side>=0?TEAM[side]:'#ffdf99'}" stroke="#35413b"/>`;
   const isUnit=kind==='unit',d=(isUnit?UNITS:STRUCTURES)[type],[w,h]=size[type];
   const route=isUnit&&item.e.order.kind==='trade'?item.e.order:null;
   const freight=route&&route.phase!=='load'?(route.phase==='back'?route.good:CONTRACTS[route.good].input):null;

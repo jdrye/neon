@@ -49,3 +49,17 @@ test('Le cadrage contient le plateau entier en portrait et en paysage et le rove
     }
   }
 });
+
+test('chaque bâtiment de la campagne, le relais et le comptoir disposent d’un dessin distinct',async()=>{
+  const {STRUCTURES,RELAY_ART}=await import('../src/strategy-rules.js?v=8.7.0');
+  const {createHash}=await import('node:crypto');
+  const images=new Map();
+  const structures=[...Object.values(STRUCTURES).map(d=>[d.name,d.art]),['Relais',RELAY_ART],['Comptoir','trade-post']];
+  for(const [name,art] of structures){
+    const data=await readFile(new URL('../src/art/'+art+'.webp',import.meta.url));
+    assert.equal(data.toString('ascii',8,12),'WEBP',name);
+    const digest=createHash('sha256').update(data).digest('hex');
+    assert.ok(!images.has(digest),name+' et '+images.get(digest)+' ont la même image');
+    images.set(digest,name);
+  }
+});
