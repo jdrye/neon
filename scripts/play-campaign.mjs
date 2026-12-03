@@ -22,9 +22,9 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     return evaluate(`(async () => {
       const s = ${snapshot};
       const module = (file,version) => import(location.protocol === 'file:' ? 'neon/'+file+'.js' : './src/'+file+'.js?v='+version);
-      const {atlas,buildReason} = await module('strategy-engine','8.7.0');
-      const {terrainOf} = await module('terrain','8.7.0');
-      const {mapDistance} = await module('strategy-rules','8.7.0');
+      const {atlas,buildReason} = await module('strategy-engine','8.8.0');
+      const {terrainOf} = await module('terrain','8.8.0');
+      const {mapDistance} = await module('strategy-rules','8.8.0');
       const svg = document.querySelector('#rts-map'), map = atlas(s);
       const mesh = terrainOf(map.cells), type = ${JSON.stringify(type)};
       const tiles = map.cells.filter(t => !buildReason(s, 0, type, t.cell))
@@ -142,13 +142,22 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await stateIs("s.campaign.specimens.includes('flora') && !s.campaign.rover", 'prélèvement et livraison pendant le commandement de la cité');
   if (!await evaluate("document.getElementById('rts-map') === window.campaignMap")) throw Error('Carte remplacée entre deux ordres');
   await use('pause');
+  await use('panel','rover');
+  await use('relic-site','flora');
+  await use('restore-relic','flora');
+  await use('keep');
+  await stateIs("s.campaign.relics.flora.choice===null",'décision sur le vestige reportée');
+  await use('restore-relic','flora');await use('confirm');
+  await stateIs("s.campaign.relics.flora.choice==='restore'",'restauration du jardin de rosée');
+  await capture('vestiges');
+  await use('panel','city');
   await capture('immense');
   await use('overview');
   await capture('immense-vue-ensemble');
   await call('Page.navigate',{url:server+'/dist/#strategie'});
   await call('Page.reload');
   await appears('#rts-map[data-paused="true"]','le favori historique reprend la campagne');
-  await stateIs("s.size===85 && s.campaign.specimens.includes('flora') && s.buildings.some(b => !b.side && b.type === 'hangar') && s.units.some(u => !u.side && u.type === 'guard')",'une seule sauvegarde pour le hangar, le carnet et l’armée');
+  await stateIs("s.size===85 && s.campaign.relics.flora.choice==='restore' && s.campaign.specimens.includes('flora') && s.buildings.some(b => !b.side && b.type === 'hangar') && s.units.some(u => !u.side && u.type === 'guard')",'une seule sauvegarde pour le hangar, le carnet et l’armée');
 
   await call('Page.navigate',{url:server+'/tests/migration.browser.html'});
   await appears('#legacy-ready','préparation des deux sauvegardes historiques');

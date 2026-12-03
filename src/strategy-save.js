@@ -1,5 +1,5 @@
-import { GATHERED, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, UNITS, isMilitary, populationLimit, validSize } from './strategy-rules.js?v=8.7.0';
-import { atlas, jobDef, refreshVision } from './strategy-engine.js?v=8.7.0';
+import { GATHERED, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, UNITS, isMilitary, populationLimit, validSize } from './strategy-rules.js?v=8.8.0';
+import { atlas, jobDef, refreshVision } from './strategy-engine.js?v=8.8.0';
 
 export const MAX_SAVE_LENGTH = 3_000_000;
 const finite = (n,lo,hi) => Number.isFinite(n)&&n>=lo&&n<=hi;

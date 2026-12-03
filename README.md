@@ -25,6 +25,10 @@ Choisissez le delta, les plateaux d’ambre ou les cols de givre, une taille, un
 
 Dans **Cité → Intendance des pionniers**, utilisez **+** ou **−** pour ajuster chaque récolte. Un pionnier chargé livre avant de se libérer. **Répartir les libres** renforce en priorité les équipes les moins nombreuses qui disposent d’une source explorée et accessible. Depuis le forum, un clic droit sur un gisement ou une ferme y affecte les prochaines recrues. Un clic droit sur du terrain libre rétablit un ralliement ordinaire.
 
+## Les vestiges de Kepler
+
+Les trois premières livraisons de spécimens distincts par le rover révèlent chacune un vestige dans son carnet. Dans **Rover → Vestiges de Kepler**, restaurez-le pour obtenir un effet permanent, ou recyclez-le pour financer tout de suite la colonie. Le Jardin de rosée alimente les serres en eau, le Cœur de la faille enrichit les prélèvements en minerai et l’Œil des deux soleils améliore le radar. Le choix reste acquis à la reprise de la partie. Les spécimens des anciennes colonies ouvrent aussi le carnet.
+
 ## Reconnaître le bassin
 
 Dans **Cité → Reconnaissance**, envoyez un Voltigeur libre. Il suit les chemins déjà découverts jusqu’à des points d’observation qui dévoilent le terrain voisin. La cité affiche la part de carte explorée et les comptoirs reconnus. Cliquez sur une ressource pour parcourir ses gisements cartographiés. Un stock chiffré est affiché lorsque le site est en vue. Cliquez sur **Voir le Voltigeur** pour retrouver son trajet sur la carte, puis sur **Rappeler au forum** pour interrompre sa mission. Il se replie aussi de lui-même au premier contact ennemi ou lorsqu’il a cartographié tous les secteurs accessibles. Un ordre manuel prend la main à tout moment. La mission se poursuit après la reprise d’une sauvegarde.

@@ -1,11 +1,11 @@
-import {caravanOrders,postDescription} from './trade-panel.js?v=8.7.0';
-import {IMPROVEMENTS} from './colony-rules.js?v=8.7.0';
+import {caravanOrders,postDescription} from './trade-panel.js?v=8.8.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.8.0';
 import { artUrl } from './art-url.js?v=6.0.0';
-import { AGES, DT, GATHERED, LEVELS, MAPS, MAP_SIZES, RELAY_ART, RES, SIDE, STRUCTURES, STUDIES, TEAMS, TRANSITIONS, UNITS, isMilitary, costText, fmtTime } from './strategy-rules.js?v=8.7.0';
-import { buildReason, jobDef, jobCost, jobReason } from './strategy-engine.js?v=8.7.0';
+import { AGES, DT, GATHERED, LEVELS, MAPS, MAP_SIZES, RELAY_ART, RES, SIDE, STRUCTURES, STUDIES, TEAMS, TRANSITIONS, UNITS, isMilitary, costText, fmtTime } from './strategy-rules.js?v=8.8.0';
+import { buildReason, jobDef, jobCost, jobReason } from './strategy-engine.js?v=8.8.0';
 
-import {picture,button} from './command-ui.js?v=8.7.0';
-export {picture,button} from './command-ui.js?v=8.7.0';
+import {picture,button} from './command-ui.js?v=8.8.0';
+export {picture,button} from './command-ui.js?v=8.8.0';
 const prices=cost=>Object.entries(cost||{}).map(([k,n])=>`<span title="${RES[k].name}">${picture(RES[k].art)}${n}</span>`).join('');
 function card(act,key,d,reason,art) {return `<button type="button" class="rts-card" data-rts-act="${act}" data-key="${key}" title="${d.note} ${reason||costText(d.cost)}" ${reason?'disabled':''}>${art?picture(art):''}<span><b>${d.name}</b><small class="rts-price">${prices(d.cost)}</small>${reason?`<small class="rts-locked">${reason}</small>`:''}</span></button>`;}
 const crest='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 3 14 7-1 15-13 12L7 25 6 10Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10 23 10-14 11 15-9-5-6 8 2-10Z" fill="currentColor"/></svg>';

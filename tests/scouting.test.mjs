@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.7.0';
-import {readCampaign} from '../src/campaign-save.js?v=8.7.0';
-import {makeUnit,orderUnits,ready,refreshVision,unitCell,unitsOf,walkable} from '../src/strategy-engine.js?v=8.7.0';
-import {grid,mapDistance} from '../src/strategy-rules.js?v=8.7.0';
-import {scoutingRoute} from '../src/scouting.js?v=8.7.0';
+import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.8.0';
+import {readCampaign} from '../src/campaign-save.js?v=8.8.0';
+import {makeUnit,orderUnits,ready,refreshVision,unitCell,unitsOf,walkable} from '../src/strategy-engine.js?v=8.8.0';
+import {grid,mapDistance} from '../src/strategy-rules.js?v=8.8.0';
+import {scoutingRoute} from '../src/scouting.js?v=8.8.0';
 
 const skimmer=s=>unitsOf(s,0,'skimmer')[0];
 const coverage=s=>s.teams[0].explored.reduce((a,b)=>a+b,0);
@@ -70,7 +70,7 @@ test('seuls les Voltigeurs reçoivent et restaurent les ordres de reconnaissance
 });
 
 test('la cité affiche les quatre relevés de gisements et les commandes correspondant à la mission',async()=>{
-  const {cityPanel}=await import('../src/campaign-panel.js?v=8.7.0');
+  const {cityPanel}=await import('../src/campaign-panel.js?v=8.8.0');
   const s=createCampaign(93,'passes','solo',65),u=skimmer(s);
   const city=cityPanel(s);
   assert.equal((city.match(/data-rts-act="locate-deposit"/g)||[]).length,4);

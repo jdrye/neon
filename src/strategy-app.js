@@ -1,15 +1,16 @@
-import {manageWorkforce} from './workforce.js?v=8.7.0';
-import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.7.0';
+import {RELICS,recoverRelic} from './relics.js?v=8.8.0';
+import {manageWorkforce} from './workforce.js?v=8.8.0';
+import {charter,knownPost,recallCaravan,scoutPost} from './trade.js?v=8.8.0';
 import { randomSeed } from './world.js?v=6.0.0';
-import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.7.0';
-import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.7.0';
-import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.7.0';
-import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.7.0';
-import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.7.0';
-import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.7.0';
-import {architecturePanel, cityPanel, roverPanel} from './campaign-panel.js?v=8.7.0';
-import { BattleView } from './strategy-view.js?v=8.7.0';
-import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.7.0';
+import { AGES, DT, RES, STRUCTURES, UNITS, isMilitary, costText, fmtTime, grid, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.8.0';
+import { atlas, cancelJob, cancelSite, construct, enqueue, nearestSource, orderUnits, populationInfo, ready, setRally, unitCell, unitsOf, vision } from './strategy-engine.js?v=8.8.0';
+import {createCampaign, districtRates, reviseDistrict, tickCampaign} from './campaign.js?v=8.8.0';
+import {campaignKey, importProgress, loadProgress} from './campaign-save.js?v=8.8.0';
+import {MAX_SAVE_LENGTH} from './strategy-save.js?v=8.8.0';
+import {launchRover, recallRover, scanRover, vote} from './campaign-rover.js?v=8.8.0';
+import {architecturePanel, cityPanel, roverPanel} from './campaign-panel.js?v=8.8.0';
+import { BattleView } from './strategy-view.js?v=8.8.0';
+import { arenaMarkup, button, commands, describe, helpMarkup, queueMarkup, setupMarkup } from './strategy-hud.js?v=8.8.0';
 
 export function mountCampaign(root,baseKey) {
   const saveKey=campaignKey(baseKey);
@@ -242,6 +243,17 @@ export function mountCampaign(root,baseKey) {
     if(action==='dispatch'){const result=launchRover(state,key,rig,surge&&key==='signal');if(result.ok)view.focus(unitCell(state.campaign.rover,state.size));apply(result);return;}
     if(action==='scan-rover'){apply(scanRover(state));return;}
     if(action==='recall-rover'){apply(recallRover(state));return;}
+    if(action==='relic-site'){
+      const cell=state.campaign.relics?.[key]?.cell;
+      if(Number.isInteger(cell)){cursor=cell;view.focus(cell);paint();}
+      return;
+    }
+    if((action==='restore-relic'||action==='salvage-relic')&&Object.hasOwn(RELICS,key)){
+      const restore=action==='restore-relic',d=RELICS[key];
+      const detail=restore?d.effect:'La cité reçoit immédiatement '+costText(d.salvage)+'.';
+      confirmAction(d.name,detail+' Ce choix est définitif.',restore?'Restaurer':'Recycler',()=>apply(recoverRelic(state,key,restore?'restore':'salvage')));
+      return;
+    }
     if(action==='vote'){apply(vote(state,key));return;}
     if(action==='locate-rover'||action==='locate-target'){const r=state.campaign.rover;if(r)view.focus(action==='locate-target'?r.target:unitCell(r,state.size));return;}
     if(action==='level-up'&&b){apply(enqueue(state,0,b.id,'level',key));return;}

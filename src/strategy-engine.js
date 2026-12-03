@@ -1,6 +1,6 @@
-import {scoutingRoute} from './scouting.js?v=8.7.0';
-import {IMPROVEMENTS} from './colony-rules.js?v=8.7.0';
-import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.7.0';
+import {scoutingRoute} from './scouting.js?v=8.8.0';
+import {IMPROVEMENTS} from './colony-rules.js?v=8.8.0';
+import { AGES, DT, LEVELS, MAPS, RES, SIDE, STRUCTURES, STUDIES, TRANSITIONS, UNITS, apart, battlefield, isMilitary, canPay, grid, populationLimit, validSize, mapKey, mapPoint, mapDistance } from './strategy-rules.js?v=8.8.0';
 
 const deny = message => ({ok:false,message});
 const done = message => ({ok:true,message});
@@ -170,7 +170,7 @@ export function refreshVision(s) {
   // A synchronising spire broadcasts its tile to both commanders.
   for(const b of s.buildings)if(b.hp>0&&b.ready&&b.type==='spire')reveal(1-b.side,mapPoint(s.size,b.cell),0);
   const trip=s.campaign?.rover;
-  if(trip)reveal(0,trip,trip.scanUntil>s.tick?(s.campaign.decisions.includes('cells')?9:7):trip.rig==='scout'?4:2);
+  if(trip)reveal(0,trip,trip.scanUntil>s.tick?(7+2*Number(s.campaign.decisions.includes('cells'))+3*Number(s.campaign.relics?.prism?.choice==='restore')):trip.rig==='scout'?4:2);
   if(s.relay.owner>=0)reveal(s.relay.owner,mapPoint(s.size,atlas(s).relay),5);
   for(const b of s.buildings)if(b.type==='forum'&&masks[1-b.side][b.cell])s.teams[1-b.side].enemyForum=b.cell;
   sightCache.set(s,masks);return masks;

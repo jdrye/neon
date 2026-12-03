@@ -1,8 +1,9 @@
+import {RELICS} from './relics.js?v=8.8.0';
 import {CHAPTERS,RIGS} from './frontier.js?v=6.0.0';
 import {SURVEYS} from './survey.js?v=6.0.0';
-import {sharedCost} from './colony-rules.js?v=8.7.0';
-import {DT,SIDE,isMilitary,apart,canPay,grid,mapPoint,mapDistance} from './strategy-rules.js?v=8.7.0';
-import {atlas,distancesFrom,gain,notify,pay,ready,refreshVision,routeDistance,travel,unitCell,unitsOf,walkable} from './strategy-engine.js?v=8.7.0';
+import {sharedCost} from './colony-rules.js?v=8.8.0';
+import {DT,SIDE,isMilitary,apart,canPay,grid,mapPoint,mapDistance} from './strategy-rules.js?v=8.8.0';
+import {atlas,distancesFrom,gain,notify,pay,ready,refreshVision,routeDistance,travel,unitCell,unitsOf,walkable} from './strategy-engine.js?v=8.8.0';
 
 export const MISSIONS = {
   flora:{name:'Forêt des brumes',art:'site-flora',kind:'wood',distance:6},
@@ -76,11 +77,14 @@ export function recallRover(s) {
   if(!r||s.result||r.stage==='home')return fail('Aucun rover à rappeler.');
   r.stage='home';r.path=[];r.goal='';return success('Retour ordonné. La cargaison sera livrée à l’arrivée.');
 }
+export function scanCost(s,r){
+  return s.campaign.relics?.prism?.choice==='restore'||(s.campaign.decisions.includes('passage')&&!r.scans)?0:2;
+}
 export function scanRover(s) {
   const r=s.campaign.rover;
   if(!r||s.result)return fail('Envoyez le rover sur le terrain.');
   if(r.scanUntil>s.tick)return fail('Radar en activité.');
-  const cost={energy:s.campaign.decisions.includes('passage')&&!r.scans?0:2};
+  const cost={energy:scanCost(s,r)};
   if(!canPay(s.teams[0].bank,cost))return fail('Le balayage nécessite deux énergies.');
   pay(s,0,cost);r.scans++;r.scanUntil=s.tick+24;refreshVision(s);
   return success('Balayage transmis à la carte de commandement.');
@@ -98,13 +102,18 @@ export function contested(s,r) {
 }
 function unload(s,r) {
   const c=s.campaign;
+  let discovery;
   if(r.loaded){
     if(r.kind==='signal'){c.signals++;if(!r.scans)c.orders++;if(r.surge)c.surgeWins++;}
-    else if(!c.specimens.includes(r.kind))c.specimens.push(r.kind);
+    else if(!c.specimens.includes(r.kind)){
+      c.specimens.push(r.kind);
+      (c.relics??={})[r.kind]={cell:s.teams[0].explored[r.target]?r.target:null,choice:null};
+      discovery='Vestige découvert · '+RELICS[r.kind].name+'. Ouvrez le carnet du rover.';
+    }
   }
   for(const [k,n] of Object.entries(r.cargo))gain(s,0,k,n);
   c.rover=null;
-  notify(s,r.loaded?(r.kind==='signal'?'Fragment livré au conseil.':SURVEYS[r.kind].specimen+' rapporté au hangar.'):'Rover de retour à la cité.');
+  notify(s,discovery||(r.loaded?(r.kind==='signal'?'Fragment livré au conseil.':SURVEYS[r.kind].specimen+' rapporté au hangar.'):'Rover de retour à la cité.'));
 }
 export function advanceRover(s) {
   const r=s.campaign.rover;if(!r)return;
@@ -126,6 +135,7 @@ export function advanceRover(s) {
   if(r.work<(r.kind==='signal'?6:4))return;
   r.loaded=true;r.stage='home';r.goal='';r.path=[];
   const payload=r.kind==='signal'?{crystal:r.surge?12:6,ore:4,energy:r.surge?8:0}:sharedCost(SURVEYS[r.kind].reward);
+  if(s.campaign.relics?.strata?.choice==='restore')payload.ore=(payload.ore||0)+6;
   if(s.campaign.decisions.includes('assay'))payload.ore=(payload.ore||0)+3;
   if(r.rig==='hauler')for(const k of ['ore','crystal'])if(payload[k])payload[k]*=2;
   for(const [key,n] of Object.entries(payload))r.cargo[key]=(r.cargo[key]||0)+n;
