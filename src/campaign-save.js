@@ -1,13 +1,14 @@
-import {openTrade,validTrade} from './trade.js?v=8.7.0';
+import {validRelics} from './relics.js?v=8.8.0';
+import {openTrade,validTrade} from './trade.js?v=8.8.0';
 import {fieldState,importSave} from './engine.js?v=6.0.0';
 import {CHAPTERS,RIGS} from './frontier.js?v=6.0.0';
 import {SURVEYS,surveyProgress} from './survey.js?v=6.0.0';
-import {colonyType,scienceIds,sharedCost} from './colony-rules.js?v=8.7.0';
-import {RES,SIDE,STRUCTURES,mapPoint,mapDistance,populationLimit,validSize} from './strategy-rules.js?v=8.7.0';
-import {atlas,gain,makeBuilding,makeUnit,notify,orderUnits,ready,refreshVision,routeDistance,unitCell,unitsOf,walkable} from './strategy-engine.js?v=8.7.0';
-import {MAX_SAVE_LENGTH,readMatch} from './strategy-save.js?v=8.7.0';
-import {createCampaign,newSettlement,pacify} from './campaign.js?v=8.7.0';
-import {launchCell,missionSite,MISSIONS,newRover,roverBerth} from './campaign-rover.js?v=8.7.0';
+import {colonyType,scienceIds,sharedCost} from './colony-rules.js?v=8.8.0';
+import {RES,SIDE,STRUCTURES,mapPoint,mapDistance,populationLimit,validSize} from './strategy-rules.js?v=8.8.0';
+import {atlas,gain,makeBuilding,makeUnit,notify,orderUnits,ready,refreshVision,routeDistance,unitCell,unitsOf,walkable} from './strategy-engine.js?v=8.8.0';
+import {MAX_SAVE_LENGTH,readMatch} from './strategy-save.js?v=8.8.0';
+import {createCampaign,newSettlement,pacify} from './campaign.js?v=8.8.0';
+import {launchCell,missionSite,MISSIONS,newRover,roverBerth} from './campaign-rover.js?v=8.8.0';
 
 const whole=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const owns=(dict,key)=>typeof key==='string'&&Object.hasOwn(dict,key);
@@ -35,7 +36,7 @@ export function readCampaign(raw) {
     const size=Object.hasOwn(data,'size')?data.size:SIDE;
     if(!validSize(size)||!validRover(c.rover,data.tick,size))return null;
     const s=readMatch(raw);
-    if(!s||!validTrade(s))return null;
+    if(!s||!validRelics(s)||!validTrade(s))return null;
     openTrade(s);return s;
   } catch {return null;}
 }

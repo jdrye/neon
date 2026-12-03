@@ -1,11 +1,11 @@
-import {POST_NAMES,openTrade,advanceTrade} from './trade.js?v=8.7.0';
+import {POST_NAMES,openTrade,advanceTrade} from './trade.js?v=8.8.0';
 import {GOALS} from './engine.js?v=6.0.0';
 import {WORKSHOPS} from './crews.js?v=6.0.0';
-import {IMPROVEMENTS,scienceIds,sharedCost} from './colony-rules.js?v=8.7.0';
-import {DT,RES,STRUCTURES,isMilitary,apart,mapPoint,mapDistance} from './strategy-rules.js?v=8.7.0';
-import {atlas,createMatch,gain,notify,placementReason,ready,refreshVision,tickSimulation,unitCell,unitsOf} from './strategy-engine.js?v=8.7.0';
-import {tickMatch} from './strategy-ai.js?v=8.7.0';
-import {advanceRover} from './campaign-rover.js?v=8.7.0';
+import {IMPROVEMENTS,scienceIds,sharedCost} from './colony-rules.js?v=8.8.0';
+import {DT,RES,STRUCTURES,isMilitary,apart,mapPoint,mapDistance} from './strategy-rules.js?v=8.8.0';
+import {atlas,createMatch,gain,notify,placementReason,ready,refreshVision,tickSimulation,unitCell,unitsOf} from './strategy-engine.js?v=8.8.0';
+import {tickMatch} from './strategy-ai.js?v=8.8.0';
+import {advanceRover} from './campaign-rover.js?v=8.8.0';
 
 export const TICKS_PER_CYCLE = Math.round(12/DT);
 export const goalTexts=['Faire livrer cinq cargaisons par les pionniers.','Mettre une centrale solaire en service.','Achever un habitat.','Exploiter une serre et un collecteur d’eau.','Réunir 16 habitants, une serre et un port stellaire.','Acquérir les trois sciences civiles et réunir 28 habitants.','Réunir 52 habitants et quatre installations de niveau III.'];
@@ -21,6 +21,7 @@ export function installationYield(s,b) {
   const science={solar:'solarOptics',pump:'closedCycle',greenhouse:'closedCycle',mine:'deepSurvey'}[b.type];
   const factor=(b.level||1)*(s.teams[b.side].tech.includes(science)?2:1);
   for(const [key,n] of Object.entries(d.output))income[key]=n*factor;
+  if(!b.side&&b.type==='greenhouse'&&s.campaign.relics?.flora?.choice==='restore')income.water=(income.water||0)+2;
   const workshop=WORKSHOPS[b.type];if(!workshop)return income;
   const staff=unitsOf(s,b.side,'worker').filter(u=>u.order.kind==='staff'&&u.order.target===b.id&&apart(u,mapPoint(s.size,b.cell))<=1.45);
   if(!staff.length)return income;

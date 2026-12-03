@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.7.0';
-import {readCampaign} from '../src/campaign-save.js?v=8.7.0';
-import {atlas,buildReason,cancelSite,construct,orderUnits,unitsOf} from '../src/strategy-engine.js?v=8.7.0';
-import {STRUCTURES} from '../src/strategy-rules.js?v=8.7.0';
+import {createCampaign,tickCampaign} from '../src/campaign.js?v=8.8.0';
+import {readCampaign} from '../src/campaign-save.js?v=8.8.0';
+import {atlas,buildReason,cancelSite,construct,orderUnits,unitsOf} from '../src/strategy-engine.js?v=8.8.0';
+import {STRUCTURES} from '../src/strategy-rules.js?v=8.8.0';
 
 function setup(level='solo'){
   const s=createCampaign(93,'passes',level,65);

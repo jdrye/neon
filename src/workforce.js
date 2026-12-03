@@ -1,5 +1,5 @@
-import {GATHERED,RES} from './strategy-rules.js?v=8.7.0';
-import {nearestSource,orderUnits,unitCell,unitsOf} from './strategy-engine.js?v=8.7.0';
+import {GATHERED,RES} from './strategy-rules.js?v=8.8.0';
+import {nearestSource,orderUnits,unitCell,unitsOf} from './strategy-engine.js?v=8.8.0';
 
 export function workforce(s) {
   const workers=unitsOf(s,0,'worker'),idle=[],teams=Object.fromEntries(GATHERED.map(k=>[k,[]]));

@@ -1,9 +1,10 @@
-import {CONTRACTS,POST_NAMES} from './trade.js?v=8.7.0';
+import {RELICS} from './relics.js?v=8.8.0';
+import {CONTRACTS,POST_NAMES} from './trade.js?v=8.8.0';
 import { artUrl } from './art-url.js?v=6.0.0';
 import { BIOMES } from './world.js?v=6.0.0';
-import { groundArt, terrainOf } from './terrain.js?v=8.7.0';
-import { MAPS, RELAY_ART, RES, SIDE, STRUCTURES, UNITS, mapDistance, mapKey } from './strategy-rules.js?v=8.7.0';
-import { atlas, buildReason, routeDistance, unitCell, vision } from './strategy-engine.js?v=8.7.0';
+import { groundArt, terrainOf } from './terrain.js?v=8.8.0';
+import { MAPS, RELAY_ART, RES, SIDE, STRUCTURES, UNITS, mapDistance, mapKey } from './strategy-rules.js?v=8.8.0';
+import { atlas, buildReason, routeDistance, unitCell, vision } from './strategy-engine.js?v=8.8.0';
 
 const NS='http://www.w3.org/2000/svg';
 const TEAM=['#77f4cf','#ff926c'];
@@ -329,6 +330,11 @@ export class BattleView {
       const p=this.points[trip.target];
       if(trip.stage!=='home')orders.push(`<path transform="translate(${p.x} ${p.y-5})" d="M0-18 12-11 0-4-12-11Z M0-4v10" fill="#655934a1" stroke="#ffe39b" stroke-width="2"/>`);
       if(trip.path.length){const points=[this.point(trip.x,trip.y),...trip.path.map(i=>this.points[i])];orders.push(`<path d="${smoothRoad(points)}" fill="none" stroke="#ffe09a" stroke-width="2" stroke-dasharray="3 7" opacity=".78"/>`);}
+    }
+    for(const [key,record] of Object.entries(s.campaign?.relics||{})){
+      if(!Number.isInteger(record.cell)||record.choice==='salvage'||!known[record.cell])continue;
+      const p=this.points[record.cell],art=RELICS[key].art;
+      orders.push(`<g transform="translate(${p.x+22} ${p.y-12})" pointer-events="none"><title>${RELICS[key].name}</title><ellipse rx="13" ry="5" fill="#192d31" stroke="${record.choice?'#81dcb2':'#dfba70'}"/>${sprite(art,31,34,2)}</g>`);
     }
     this.layers.orders.innerHTML=orders.join('');
     const effects=s.effects.map(e=>{

@@ -51,7 +51,7 @@ test('Le cadrage contient le plateau entier en portrait et en paysage et le rove
 });
 
 test('chaque bâtiment de la campagne, le relais et le comptoir disposent d’un dessin distinct',async()=>{
-  const {STRUCTURES,RELAY_ART}=await import('../src/strategy-rules.js?v=8.7.0');
+  const {STRUCTURES,RELAY_ART}=await import('../src/strategy-rules.js?v=8.8.0');
   const {createHash}=await import('node:crypto');
   const images=new Map();
   const structures=[...Object.values(STRUCTURES).map(d=>[d.name,d.art]),['Relais',RELAY_ART],['Comptoir','trade-post']];

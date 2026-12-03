@@ -1,14 +1,15 @@
-import {workforce} from './workforce.js?v=8.7.0';
-import {tradeOffice} from './trade-panel.js?v=8.7.0';
+import {RELICS} from './relics.js?v=8.8.0';
+import {workforce} from './workforce.js?v=8.8.0';
+import {tradeOffice} from './trade-panel.js?v=8.8.0';
 import {GOALS} from './engine.js?v=6.0.0';
 import {CHAPTERS,RIGS} from './frontier.js?v=6.0.0';
 import {SURVEYS} from './survey.js?v=6.0.0';
-import {sharedCost} from './colony-rules.js?v=8.7.0';
-import {GATHERED,RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.7.0';
-import {buildReason,ready,unitsOf} from './strategy-engine.js?v=8.7.0';
-import {districtRates,goalTexts} from './campaign.js?v=8.7.0';
-import {MISSIONS,contested,councilEffects,departureCost} from './campaign-rover.js?v=8.7.0';
-import {button,picture} from './strategy-hud.js?v=8.7.0';
+import {sharedCost} from './colony-rules.js?v=8.8.0';
+import {GATHERED,RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.8.0';
+import {buildReason,ready,unitsOf} from './strategy-engine.js?v=8.8.0';
+import {districtRates,goalTexts} from './campaign.js?v=8.8.0';
+import {MISSIONS,contested,councilEffects,departureCost,scanCost} from './campaign-rover.js?v=8.8.0';
+import {button,picture} from './strategy-hud.js?v=8.8.0';
 
 function decisions(s) {
   const c=s.campaign,chapter=CHAPTERS[c.decisions.length];
@@ -92,13 +93,24 @@ export function cityPanel(s) {
     <div class="civic-rates">${Object.entries(rate).filter(([,n])=>n).map(([k,n])=>`<span>${picture(RES[k].art)} +${n} ${RES[k].name.toLowerCase()}</span>`).join('')}</div></section>
     <section class="civic-block"><h3>Installations en service</h3><div class="civic-facilities">${[...counts].map(([type,bs])=>button('inspect-type',`${picture(STRUCTURES[type].art)}<span>${STRUCTURES[type].name}</span><b>${bs.length}</b>`,type)).join('')}</div></section>`;
 }
+function relicJournal(c){
+  if(!c.specimens.length)return '<p class="civic-note">Les trois missions de prélèvement peuvent révéler un vestige. Rapportez le premier spécimen au hangar.</p>';
+  const entries=c.specimens.map(kind=>{
+    const d=RELICS[kind],record=c.relics?.[kind],choice=record?.choice;
+    const site=Number.isInteger(record?.cell)?button('relic-site','Voir le site',kind):'';
+    const actions=choice?'':button('restore-relic','Restaurer',kind)+button('salvage-relic','Recycler',kind);
+    const detail=choice==='restore'?d.effect:choice==='salvage'?'Matériaux récupérés · '+costText(d.salvage):d.effect+' Recyclage · '+costText(d.salvage)+'.';
+    return `<article class="relic-entry"><div class="relic-heading">${picture(d.art)}<div><small>${choice==='restore'?'Restauré':choice==='salvage'?'Recyclé':'Vestige à examiner'}</small><h4>${d.name}</h4></div></div><p>${d.story}</p><p>${detail}</p><div class="rts-buttons">${actions}${site}</div></article>`;
+  }).join('');
+  return '<section class="civic-block"><h3>Vestiges de Kepler · '+c.specimens.length+' / 3</h3>'+entries+'</section>';
+}
 export function roverPanel(s,rig,surge) {
   const c=s.campaign,r=c.rover,hangar=ready(s,0,'hangar')[0],site=s.buildings.find(b=>!b.side&&b.type==='hangar');
   let body='';
   if(r) {
     const status=r.stage==='home'?'Retour à la cité':r.stage==='out'?'En route vers le site':contested(s,r)?'Prélèvement suspendu · envoyez une escorte':'Prélèvement en cours';
     body=`<div class="civic-portrait">${picture('rover')}<div><small>${RIGS[r.rig].name}</small><h3>${MISSIONS[r.kind].name}</h3><p>${status}${r.loaded?' · soute chargée':''}</p></div></div>
-    <div class="rts-buttons">${button('locate-rover','Suivre le rover')+button('escort-rover','Affecter une escorte')}${button('locate-target','Voir le site')}${button('scan-rover',r.scanUntil>s.tick?'Radar actif':'Balayer au radar','',r.scanUntil>s.tick||!canPay(s.teams[0].bank,{energy:c.decisions.includes('passage')&&!r.scans?0:2}))}${button('recall-rover','Rappeler le rover','',r.stage==='home')}</div>`;
+    <div class="rts-buttons">${button('locate-rover','Suivre le rover')+button('escort-rover','Affecter une escorte')}${button('locate-target','Voir le site')}${button('scan-rover',r.scanUntil>s.tick?'Radar actif':'Balayer au radar','',r.scanUntil>s.tick||!canPay(s.teams[0].bank,{energy:scanCost(s,r)}))}${button('recall-rover','Rappeler le rover','',r.stage==='home')}</div>`;
   }else if(!hangar) {
     body=`<div class="civic-portrait">${picture('hangar')}<div><small>EXPÉDITIONS</small><h3>Hangar à rover</h3><p>${site?'Chantier en cours dans la cité.':'Les pionniers construisent le hangar sur votre carte. Le rover partage les réserves et la visibilité des troupes.'}</p></div></div>
     ${site?button('inspect-type','Voir le chantier','hangar'):button('plan-district','Placer le hangar','hangar',!!buildReason(s,0,'hangar'),costText(STRUCTURES.hangar.cost))}`;
@@ -112,5 +124,5 @@ export function roverPanel(s,rig,surge) {
       return button('dispatch',`<b>${m.name}</b><span>${done?'Spécimen dans le carnet':key==='signal'?'Rapporter un fragment pour le conseil':SURVEYS[key].specimen}</span><small>${costText(cost)}</small>`,key,done||!canPay(s.teams[0].bank,cost));
     }).join('')}</div>`;
   }
-  return `${body}<p class="civic-logbook">Carnet · ${c.specimens.length}/3 spécimens · ${c.signals} fragment(s) · ${c.decisions.length}/3 décisions</p>${decisions(s)}`;
+  return `${body}${relicJournal(c)}<p class="civic-logbook">Carnet · ${c.specimens.length}/3 spécimens · ${c.signals} fragment(s) · ${c.decisions.length}/3 décisions</p>${decisions(s)}`;
 }
