@@ -81,7 +81,7 @@ export class BattleView {
       else {const assets=biome==='amber'?['amber-fronds','rock-shelf','lichen']:biome==='boreal'?['frost-fern','lichen','rock-shelf']:['fern','flowers','undergrowth'];art=sprite(assets[t.variant%3],24+t.variant%24,15+t.variant%20);}
       return `<g transform="translate(${p.x} ${p.y})">${art}</g>`;
     });
-    svg.innerHTML=`${groundArt(this.mesh,theme,'rts-field',biome,this.wide)}<g data-layer="roads" pointer-events="none"></g><g data-layer="details" pointer-events="none">${this.wide?'':this.details.join('')}</g><g data-layer="fog" pointer-events="none">${fogLayer(this.mesh.bounds,this.wide)}</g><path data-layer="sites" pointer-events="none" fill="#aaddbd28" stroke="#c8edbf96" stroke-width=".9"/><g data-layer="orders" pointer-events="none"></g><g data-layer="pieces"></g><g data-layer="fx" pointer-events="none"></g><g data-layer="cursor" pointer-events="none"></g>`;
+    svg.innerHTML=`${groundArt(this.mesh,theme,'rts-field',biome,this.wide)}<g data-layer="roads" pointer-events="none"></g><g data-layer="details" pointer-events="none">${this.wide?'':this.details.join('')}</g><g data-layer="fog" pointer-events="none">${fogLayer(this.mesh.bounds,this.wide)}</g><path data-layer="sites" pointer-events="none" fill="#aaddbd28" stroke="#c8edbf96" stroke-width=".9"/><g data-layer="orders" pointer-events="none"></g><g data-layer="pieces"></g><g data-layer="fx" pointer-events="none"></g><g data-layer="cursor" pointer-events="none"></g><g data-layer="feedback" pointer-events="none"></g>`;
     this.layers=Object.fromEntries([...svg.querySelectorAll('[data-layer]')].map(e=>[e.dataset.layer,e]));
     this.fogAreas=[...this.layers.fog.querySelectorAll('[data-fog-area]')];
     this.miniTerrain=mini.parentElement.querySelector('canvas').getContext('2d');
@@ -236,6 +236,13 @@ export class BattleView {
     }
     const d=paths.join('');
     this.layers.roads.innerHTML=d?`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#746348" stroke-width="19" opacity=".33"/><path d="${d}" stroke="#ccab78" stroke-width="15" opacity=".79"/><path d="${d}" stroke="#dec599" stroke-width="8" opacity=".55"/><path d="${d}" stroke="#9a815d" stroke-width="1.4" stroke-dasharray="2 11 4 9" opacity=".66"/></g>`:'';
+  }
+  markOrder(cell,accepted){
+    const marker=document.createElementNS('http://www.w3.org/2000/svg','path');
+    marker.setAttribute('d',this.paths[cell]);
+    marker.setAttribute('class',accepted?'order-confirmed':'order-rejected');
+    this.layers.feedback.replaceChildren(marker);
+    setTimeout(()=>marker.remove(),850);
   }
   cursor(cell,mode){if(cell===null){this.layers.cursor.innerHTML='';return;}
     const p=this.points[cell],building=mode?.startsWith('build:')?mode.slice(6):null;

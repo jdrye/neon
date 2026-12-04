@@ -17,13 +17,13 @@ Choisissez le delta, les plateaux d’ambre ou les cols de givre, une taille, un
 
 | Dans la partie | Ce que vous commandez |
 | --- | --- |
-| **Ordres** | Sélection, récolte, chantiers civils et militaires, formation, recherches et groupes de troupes. |
+| **Terrain** | Sélection, récolte, chantiers civils et militaires, formation, recherches et groupes de troupes. |
 | **Cité** | Objectifs, primes, installations, production par cycle de douze secondes et décisions du conseil. Cliquer sur une installation la sélectionne sur la carte. |
 | **Rover** | Équipement, départ, surveillance du trajet, radar et rappel du véhicule. Les pionniers et Cendre continuent d’agir pendant ce temps. |
 
 ## Répartir les pionniers
 
-Dans **Cité → Intendance des pionniers**, utilisez **+** ou **−** pour ajuster chaque récolte. Un pionnier chargé livre avant de se libérer. **Répartir les libres** renforce en priorité les équipes les moins nombreuses qui disposent d’une source explorée et accessible. Depuis le forum, un clic droit sur un gisement ou une ferme y affecte les prochaines recrues. Un clic droit sur du terrain libre rétablit un ralliement ordinaire.
+Dans **Cité → Économie → Intendance des pionniers**, utilisez **+** ou **−** pour ajuster chaque récolte. Un pionnier chargé livre avant de se libérer. **Répartir les libres** renforce en priorité les équipes les moins nombreuses qui disposent d’une source explorée et accessible. Depuis le forum, un clic droit sur un gisement ou une ferme y affecte les prochaines recrues. Un clic droit sur du terrain libre rétablit un ralliement ordinaire.
 
 ## Les vestiges de Kepler
 
@@ -39,7 +39,7 @@ Dans **Cité → Catalogue des bâtiments**, les 23 édifices sont illustrés et
 
 ## Programmer les chantiers sur PC
 
-Sélectionnez un ou plusieurs pionniers, appuyez sur **B** et choisissez un bâtiment. Maintenez **Maj** en cliquant sur les emplacements successifs. Un clic simple pose la dernière fondation. Pour varier les bâtiments, gardez les pionniers sélectionnés après un Maj + clic, ouvrez de nouveau le catalogue et placez le bâtiment suivant avec Maj. Chaque fondation réserve son terrain et consomme ses matériaux dès sa pose. Les numéros sur la carte indiquent l’ordre des travaux de l’équipe sélectionnée.
+Appuyez sur **B** pour choisir un bâtiment depuis la carte. La commande conserve votre équipe de pionniers. Depuis le forum ou une autre sélection, elle désigne un pionnier, en priorité libre, sans déplacer la caméra. Maintenez **Maj** en cliquant sur les emplacements successifs. Un clic simple pose la dernière fondation. Pour varier les bâtiments, gardez les pionniers sélectionnés après un Maj + clic, ouvrez de nouveau le catalogue et placez le bâtiment suivant avec Maj. Chaque fondation réserve son terrain et consomme ses matériaux dès sa pose. Les numéros sur la carte indiquent l’ordre des travaux de l’équipe sélectionnée.
 
 Dans **Cité → Suivi des chantiers**, cliquez sur une fondation pour la retrouver, lui affecter un pionnier ou l’annuler. Une équipe passe au chantier suivant quand le précédent est achevé ou annulé.
 
@@ -72,12 +72,14 @@ Un forum adverse détruit ou une Flèche orbitale défendue pendant 90 secondes 
 
 | Commande | Action |
 | --- | --- |
-| Clic gauche | Sélectionner une unité, puis désigner une destination ou une ressource. |
-| Clic droit | Donner un ordre contextuel ou fixer un ralliement depuis un bâtiment de formation. |
+| Clic gauche | Sélectionner une unité, inspecter une ressource ou un bâtiment, valider un ordre préparé. |
+| Clic droit | Donner un ordre contextuel, fixer un ralliement ou annuler un placement en cours. |
 | Glisser, Maj + clic, double-clic | Sélectionner un groupe, modifier sa composition ou prendre toutes les unités du même type à l’écran. |
 | Ctrl + 1 à 5, puis 1 à 5 | Mémoriser et rappeler un groupe, y compris sur un clavier AZERTY. |
 | H, V, M, Q | Sélectionner le forum, les pionniers, l’armée ou le prochain pionnier libre. |
 | E, T | Escorter une unité civile ou le rover, établir une patrouille. |
+| F1, F2, F3 | Revenir au terrain, ouvrir la cité ou ouvrir le rover. Échap ferme le panneau. |
+| Flèches, Entrée, Espace | Viser une case, inspecter la cible ou lui donner un ordre. |
 | B, A, P | Construire, avancer en combattant, mettre en pause ou reprendre. |
 | Bouton du milieu, molette | Déplacer la caméra en glissant, zoomer vers le pointeur. |
 | Minicarte, O, ⌾ | Centrer la caméra depuis la minicarte, afficher la vue d’ensemble ou revenir au forum. |
