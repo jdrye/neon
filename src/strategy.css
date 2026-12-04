@@ -129,12 +129,13 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
 .relic-heading small { color:#e7c68c; }.relic-heading h4 { margin:3px 0; font-size:16px; }
 
 /* Le terrain occupe toute la largeur. Le pupitre et les dossiers défilent indépendamment. */
-.rts-layout { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) clamp(186px,27dvh,270px); overflow:hidden; }
+.rts-layout { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) clamp(170px,21dvh,220px); overflow:hidden; }
 .rts-stage { height:auto; min-height:0; }
 .rts-dock { min-height:0; max-height:none; overflow:hidden; display:grid; grid-template-rows:auto minmax(0,1fr); padding:0; border:0; border-top:1px solid #aa956d; background:#142c2d; }
 .command-bar { display:flex; align-items:center; gap:12px; padding:5px 14px; border-bottom:1px solid #627d6b; background:#213b35; }
 #rts-screen .command-bar .civic-nav { position:static; flex:none; margin:0; padding:0; border:0; background:none; }
 #rts-screen .command-bar button { padding:6px 12px; }
+#rts-screen .command-bar .civic-nav button { flex:0 0 auto; }
 #rts-radio { flex:1; margin:0; padding:2px 9px; background:transparent; min-width:0; font-size:12px; }
 #civic-orders { min-height:0; display:grid; grid-template-columns:minmax(165px,21fr) minmax(320px,57fr) minmax(165px,22fr); }
 #civic-orders>div,#civic-orders>.rts-intel { overflow:auto; scrollbar-width:thin; padding:10px 15px; min-width:0; overscroll-behavior:contain; }
@@ -153,7 +154,7 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
 .command-hint { color:#cbdbce; font-size:13px; line-height:1.55; }
 .rts-intel { margin:0; border:0; }.rts-roster { margin:0 0 8px; grid-template-columns:repeat(auto-fit,minmax(45px,1fr)); }
 .rts-roster img { height:26px; }
-.command-drawer { position:absolute; z-index:2; top:12px; bottom:54px; right:12px; width:min(340px,calc(100% - 24px)); display:flex; flex-direction:column; padding:12px 14px;
+.command-drawer { position:absolute; z-index:2; top:12px; max-height:calc(100% - 66px); right:12px; width:min(340px,calc(100% - 24px)); display:flex; flex-direction:column; padding:12px 14px;
   background:linear-gradient(145deg,#294439,#122c2e 75%); border:1px solid #ac9771; border-radius:9px; box-shadow:0 9px 26px #06181866; }
 .command-drawer header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
 #rts-screen .command-drawer header h2 { font-size:24px; margin:0; }
@@ -179,7 +180,7 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
   #rts-screen .command-bar button { padding:4px 6px; font-size:11px; }
   .rts-selected { flex-wrap:wrap; }.rts-selected img { height:32px; width:38px; }
   .command-actions .rts-quick button { flex:none; }
-  .command-drawer { top:5px; right:5px; bottom:36px; width:min(300px,85%); }
+  .command-drawer { top:5px; right:5px; max-height:calc(100% - 41px); width:min(300px,85%); }
 }
 
 #placement-hint { color:#b9edc9; font-size:11px; }
