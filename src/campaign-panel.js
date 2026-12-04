@@ -9,7 +9,7 @@ import {GATHERED,RES,STRUCTURES,canPay,costText} from './strategy-rules.js?v=8.8
 import {buildReason,ready,unitsOf} from './strategy-engine.js?v=8.8.0';
 import {districtRates,goalTexts} from './campaign.js?v=8.8.0';
 import {MISSIONS,contested,councilEffects,departureCost,scanCost} from './campaign-rover.js?v=8.8.0';
-import {button,picture} from './strategy-hud.js?v=8.8.0';
+import {button,picture} from './strategy-hud.js?v=9.0.0';
 
 function decisions(s) {
   const c=s.campaign,chapter=CHAPTERS[c.decisions.length];
@@ -81,17 +81,20 @@ export function architecturePanel(s){
   }).join('');
   return '<header><h2>Catalogue des bâtiments</h2>'+button('back','Fermer')+'</header>'+sections;
 }
-export function cityPanel(s) {
-  const c=s.campaign,goal=GOALS.findIndex((_,i)=>!c.claimed.includes(i)),rate=districtRates(s);
-  const counts=new Map();
-  for(const b of ready(s,0)){const group=counts.get(b.type)||[];group.push(b);counts.set(b.type,group);}
-  return `<section class="civic-block"><h3>${c.peace?'Le bassin pacifié':'La cité d’Aurore'}</h3>
+export function cityPanel(s,section='overview') {
+  if(section==='territory')return scoutingPanel(s)+tradeOffice(s);
+  if(section==='overview') {
+    const c=s.campaign,goal=GOALS.findIndex((_,i)=>!c.claimed.includes(i));
+    return `<section class="civic-block"><h3>${c.peace?'Le bassin pacifié':'Objectif de la colonie'}</h3>
     ${goal<0?'<p>Les sept objectifs de la métropole sont accomplis.</p>':`<p><strong>${GOALS[goal].name}</strong><br>${goalTexts[goal]}<br><small>Prime · ${costText(sharedCost(GOALS[goal].reward))}</small></p>`}
-    <div class="rts-buttons">${button('open-build','Ouvrir les chantiers')}${button('architecture','Catalogue des bâtiments')}</div>
-    ${c.charters.length?`<p>${c.charters.length} installation(s) issue(s) des archives attendent un emplacement gratuit dans les chantiers.</p>`:''}</section>
-    ${constructionPanel(s)}${workforcePanel(s)}${scoutingPanel(s)}${tradeOffice(s)}${decisions(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
+    <div class="rts-buttons">${button('architecture','Catalogue des bâtiments')}</div>
+    ${c.charters.length?`<p>${c.charters.length} installation(s) issue(s) des archives attendent un emplacement gratuit dans les chantiers.</p>`:''}</section>${constructionPanel(s)}${decisions(s)}`;
+  }
+  const rate=districtRates(s),counts=new Map();
+  for(const building of ready(s,0))counts.set(building.type,1+(counts.get(building.type)||0));
+  return `${workforcePanel(s)}<section class="civic-block"><h3>Production des installations</h3><p>${Object.values(rate).some(n=>n)?'Versement toutes les 12 secondes dans les réserves communes.':'Une centrale fournit l’énergie et un collecteur fournit l’eau. Les pionniers peuvent renforcer leur rendement.'}</p>
     <div class="civic-rates">${Object.entries(rate).filter(([,n])=>n).map(([k,n])=>`<span>${picture(RES[k].art)} +${n} ${RES[k].name.toLowerCase()}</span>`).join('')}</div></section>
-    <section class="civic-block"><h3>Installations en service</h3><div class="civic-facilities">${[...counts].map(([type,bs])=>button('inspect-type',`${picture(STRUCTURES[type].art)}<span>${STRUCTURES[type].name}</span><b>${bs.length}</b>`,type)).join('')}</div></section>`;
+    <section class="civic-block"><h3>Installations en service</h3><div class="civic-facilities">${[...counts].map(([type,count])=>button('inspect-type',`${picture(STRUCTURES[type].art)}<span>${STRUCTURES[type].name}</span><b>${count}</b>`,type)).join('')}</div></section>`;
 }
 function relicJournal(c){
   if(!c.specimens.length)return '<p class="civic-note">Les trois missions de prélèvement peuvent révéler un vestige. Rapportez le premier spécimen au hangar.</p>';

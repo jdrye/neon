@@ -78,6 +78,21 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await use('home');
   console.log(name+' · Caméra au bouton du milieu vérifiée sur '+frames.count+' images, p95 '+frames.p95+' ms.');
   console.log(name+' · Carte 85 × 85 affichée et mise en pause en '+loadTime+' ms.');
+  async function keyPress(key,code=key){
+    for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key,code});
+  }
+  await evaluate(`(() => {
+    const map=document.querySelector('#rts-map').getBoundingClientRect(),dock=document.querySelector('.rts-dock').getBoundingClientRect();
+    if(map.width<innerWidth*.95||dock.top<map.bottom-1||map.height<innerHeight*.5)throw Error('Pupitre hors cadre');
+  })()`);
+  const initialBank=await evaluate(`JSON.stringify((${snapshot}).teams[0].bank)`);
+  await keyPress('b','KeyB');await use('build','house');
+  const cancelPlot=await locatePlot('house');await pointInput(cancelPlot.point,'right');
+  if(!await evaluate("document.getElementById('rts-mode').hidden")||await evaluate(`JSON.stringify((${snapshot}).teams[0].bank)`)!==initialBank)throw Error('Placement annulé facturé');
+  await use('forum');await keyPress('F2');
+  await appears('#command-drawer:not([hidden])','cité ouverte au clavier');
+  await keyPress('Escape');
+  if(!await evaluate("document.getElementById('command-drawer').hidden && !!document.querySelector('[data-rts-act=unit][data-key=worker]')"))throw Error('Sélection du forum perdue');
   const food = await evaluate(`(${snapshot}).teams[0].bank.food`);
   await use('unit', 'worker');
   await stateIs(`s.teams[0].bank.food === ${food - 32} && s.buildings[0].queue.length === 1`, 'réservation de la recrue');
@@ -194,7 +209,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await use('army');
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'t',code:'KeyT',windowsVirtualKeyCode:84});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:'t',code:'KeyT',windowsVirtualKeyCode:84});
-  await pointInput(market.point,'right');
+  await pointInput(market.point,'left');
   await stateIs("s.units.some(u=>!u.side&&u.order.kind==='patrol')",'patrouille au clavier et à la souris');
   await use('stop');
   await use('cohort','caravan');
@@ -234,6 +249,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await appears('#rts-map[data-tick]','fondation depuis le disque');
   await use('pause');
   await use('panel','city');
+  await use('city-section','economy');
   await use('hire','crystal');
   const onCrystal="s.units.filter(u=>!u.side&&u.order.kind==='gather'&&u.order.resource==='crystal').length";
   await stateIs(onCrystal+"===1",'affectation depuis la cité');
@@ -242,6 +258,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await use('balance');
   await stateIs(onCrystal+"===1",'répartition des pionniers libres');
   await capture('intendance');
+  await use('city-section','overview');
   await use('architecture');
   await evaluate(`(async()=>{
     const cards=[...document.querySelectorAll('.architecture-tile img')];
@@ -256,8 +273,10 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await waitFor(()=>evaluate(`[...document.querySelectorAll('#rts-map image')].some(el=>el.getAttribute('href')===${JSON.stringify(depotArt)})`),'aperçu du dépôt');
   await use('cancel');
   await use('panel','city');
+  await use('city-section','economy');
   await use('inspect-type','forum');
-  const rallyPoint=await evaluate(`(() => {
+  await use('workers');
+  const visibleTree=()=>evaluate(`(() => {
     for(const node of document.querySelectorAll('[data-rts-object][aria-label="Bois"]')){
       const bounds=node.getBoundingClientRect();
       for(const h of [.5,.3,.7])for(const w of [.5,.3,.7]){
@@ -267,7 +286,15 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     }
     throw Error('Bois hors de la vue du forum');
   })()`);
-  await pointInput(rallyPoint,'right');
+  const previousOrders=await evaluate(`JSON.stringify((${snapshot}).units.filter(u=>!u.side).map(u=>u.order))`);
+  const treePoint=await visibleTree();
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',...treePoint});
+  await waitFor(()=>evaluate("document.querySelector('#order-hint:not([hidden])')?.textContent.includes('Récolter')"),'aperçu de la récolte au pointeur');
+  await pointInput(treePoint);
+  if(!await evaluate("document.querySelector('#rts-info h3')?.textContent==='Bois'"))throw Error('Inspection du gisement');
+  if(await evaluate(`JSON.stringify((${snapshot}).units.filter(u=>!u.side).map(u=>u.order))`)!==previousOrders)throw Error('Inspection ayant modifié la récolte');
+  await use('forum');
+  await pointInput(await visibleTree(),'right');
   await stateIs("s.buildings.some(b=>!b.side&&b.type==='forum'&&b.rallyResource==='wood')",'ralliement du forum sur un arbre');
   await use('panel','rover');await use('plan-district','hangar');
   const offlinePlot=await locatePlot('hangar');
@@ -278,6 +305,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await stateIs("s.units.some(u=>u.order.nextSites?.length===1)",'deux bâtiments différents pour la même équipe');
   await use('cancel');
   await use('panel','city');
+  await use('city-section','overview');
   await appears('[data-rts-act="inspect-site"]','suivi des chantiers');
   await capture('chantiers');
   await stateIs("s.size===65 && s.region === 'passes' && s.buildings.some(b=>!b.side && b.type==='hangar') && s.units.some(u=>u.order.kind==='assist')",'chantier sur la carte hors ligne');
@@ -289,6 +317,7 @@ export async function playCampaign({name, server, output, width, call, evaluate,
   await use('inspect-site',String(firstSite));await use('cancel-site');
   await stateIs("s.units.some(u=>u.order.kind==='assist'&&s.buildings.some(b=>b.id===u.order.target&&b.type==='house'))",'l’équipe passe au chantier suivant après annulation');
   await use('panel','city');
+  await use('city-section','territory');
   await use('locate-deposit','wood');
   await appears('[data-rts-act="send-scout"]','reconnaissance après consultation du bois');
   await use('locate-deposit','wood');
