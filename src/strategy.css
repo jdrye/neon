@@ -185,3 +185,5 @@ button { cursor:pointer; } button:disabled { cursor:default; } img { vertical-al
 #placement-hint { color:#b9edc9; font-size:11px; }
 #placement-hint.blocked { color:#ffb6a3; }
 #rts-mode { max-width:calc(100% - 20px); flex-wrap:wrap; white-space:normal; }
+#order-hint { position:absolute; bottom:11px; left:50%; transform:translateX(-50%); pointer-events:none; padding:5px 10px; background:#0f292ce8; color:#e7edcc; border:1px solid #97a57b; border-radius:5px; font-size:12px; }
+@media(max-width:600px){ #order-hint { bottom:40px; } }

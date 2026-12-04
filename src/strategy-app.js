@@ -335,6 +335,20 @@ export function mountCampaign(root,baseKey) {
     if(['send-worker','assist-site','repair-site'].includes(action)){sendWorker(item,action==='send-worker'?'gather':action==='assist-site'?'assist':'repair');return;}
     if(action==='send-army'){const army=unitsOf(state,0).filter(u=>isMilitary(u.type));select(army.map(u=>'e'+u.id));apply(orderUnits(state,0,army.map(u=>u.id),'advance',atlas(state).relay));}
   }
+  function contextOrder(target,units,first){
+    const owned=target?.e.side===0,workers=units.some(u=>u.type==='worker'),military=units.some(u=>isMilitary(u.type));
+    if(!units.length)return first?.kind==='building'&&!first.e.side&&first.e.ready&&['forum','barracks','workshop','market'].includes(first.e.type)?'rally':'';
+    if(target?.kind==='post'&&units.length===1&&units[0].type==='caravan')return 'trade';
+    if(military&&(target?.kind==='rover'||owned&&target.kind==='unit'&&!isMilitary(target.e.type)))return 'escort';
+    if(workers&&(target?.kind==='node'||owned&&target.e.type==='farm'&&target.e.ready))return 'gather';
+    if(military&&target?.e.side===1)return 'attack';
+    if(workers&&owned&&target.kind==='building'){
+      if(!target.e.ready)return 'assist';
+      if(target.e.hp<STRUCTURES[target.e.type].hp)return 'repair';
+      if(Object.keys(STRUCTURES[target.e.type].output||{}).length)return 'staff';
+    }
+    return military&&target?.kind==='relay'?'advance':'move';
+  }
   function terrainAction(cell,key,force=false,extend=false){if(sheet||state.result)return;const target=describeKey(key),us=group(),idList=us.map(u=>u.id);
     const issue=(result,clear=true)=>{apply(result,clear);view.markOrder(cell,result.ok);};
     if(mode==='relocate'){const b=selected()[0]?.e;if(b)issue(reviseDistrict(state,b.id,cell));return;}
@@ -348,7 +362,7 @@ export function mountCampaign(root,baseKey) {
       }
       issue(r,!keepPlacing);return;
     }
-    if(mode==='rally'||force&&!us.length&&selected()[0]?.kind==='building'){const b=selected()[0]?.e;if(b)issue(setRally(state,0,b.id,cell));return;}
+    if(mode==='rally'){const b=selected()[0]?.e;if(b)issue(setRally(state,0,b.id,cell));return;}
     if(mode==='advance'||mode==='patrol'){issue(orderUnits(state,0,idList,mode,cell));return;}
     if(mode==='escort'){issue(orderUnits(state,0,idList,'escort',cell,target?.e.id));return;}
     const owned=target&&['unit','building'].includes(target.kind)&&target.e.side===0;
@@ -358,26 +372,27 @@ export function mountCampaign(root,baseKey) {
       }else select(target?[key]:[]);
       return;
     }
-    if(target?.kind==='post'&&us.length===1&&us[0].type==='caravan'){
-      issue(charter(state,0,us[0].id,target.e.index,'ore'));return;
-    }
-    if(force&&(target?.kind==='rover'||target?.kind==='unit'&&!target.e.side&&!isMilitary(target.e.type))&&us.some(u=>isMilitary(u.type))){
-      issue(orderUnits(state,0,idList,'escort',cell,target.e.id));return;
-    }
-    if(us.length){let kind='move';
-      if(target?.kind==='node'&&us.some(u=>u.type==='worker')||owned&&target.e.type==='farm'&&target.e.ready&&us.some(u=>u.type==='worker'))kind='gather';
-      else if(target?.e.side===1&&us.some(u=>isMilitary(u.type)))kind='attack';
-      else if(owned&&target.kind==='building'&&us.some(u=>u.type==='worker'))kind=!target.e.ready?'assist':target.e.hp<STRUCTURES[target.e.type].hp?'repair':Object.keys(STRUCTURES[target.e.type].output||{}).length?'staff':'move';
-      else if(target?.kind==='relay'&&us.some(u=>isMilitary(u.type)))kind='advance';
-      issue(orderUnits(state,0,idList,kind,cell,target?.e.id));return;
-    }
-    speak('Sélectionnez une unité pour donner cet ordre.');
+    const first=selected()[0],order=contextOrder(target,us,first);
+    if(order==='rally')issue(setRally(state,0,first.e.id,cell));
+    else if(order==='trade')issue(charter(state,0,us[0].id,target.e.index,'ore'));
+    else if(order)issue(orderUnits(state,0,idList,order,cell,target?.e.id));
+    else speak('Sélectionnez une unité pour donner cet ordre.');
   }
   function bindMap(){const svg=view.svg,stage=svg.parentElement,box=byId('rts-marquee');
     const hit=e=>{const k=mode.startsWith('build:')||mode==='relocate'||mode==='advance'||mode==='patrol'?null:e.target.closest?.('[data-rts-object]')?.dataset.rtsObject;const obj=describeKey(k);return {key:k,cell:obj?.cell??view.cellAt(view.worldPoint(e.clientX,e.clientY))};};
+    const hover=byId('order-hint');
+    const verbs={rally:'Fixer le ralliement',trade:'Ouvrir une route de minerai',escort:'Escorter',gather:'Récolter',attack:'Attaquer',assist:'Rejoindre le chantier',repair:'Réparer',staff:'Renforcer la production',advance:'Prendre le relais',move:'Se déplacer'};
+    svg.addEventListener('pointerover',e=>{
+      const key=e.target.closest?.('[data-rts-object]')?.dataset.rtsObject;
+      const target=describeKey(key),first=selected()[0];
+      const order=target&&!pointer&&!mode?contextOrder(target,group(),first):'';
+      hover.hidden=!order;
+      if(order)setText(hover,'Clic droit · '+verbs[order]);
+    });
+    svg.addEventListener('pointerleave',()=>{hover.hidden=true;});
     svg.addEventListener('contextmenu',e=>{e.preventDefault();if(mode){act('cancel');return;}const h=hit(e);terrainAction(h.cell,h.key,true);});
     svg.addEventListener('wheel',e=>{e.preventDefault();view.scale(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY);},{passive:false});
-    svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1||sheet)return;const h=hit(e);pointer={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,key:h.key,cell:h.cell,pan:e.button===1||dragMode==='pan',drag:false,id:e.pointerId,shift:e.shiftKey};});
+    svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1||sheet)return;const h=hit(e);hover.hidden=true;pointer={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,key:h.key,cell:h.cell,pan:e.button===1||dragMode==='pan',drag:false,id:e.pointerId,shift:e.shiftKey};});
     svg.addEventListener('pointermove',e=>{if(!pointer){if(mode){const cell=view.cellAt(view.worldPoint(e.clientX,e.clientY));if(cell!==cursor){cursor=cell;view.cursor(cursor,mode);placementHint();}}return;}if(pointer.id!==e.pointerId)return;
       const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(!pointer.drag&&Math.hypot(dx,dy)<7)return;
       if(!pointer.drag){pointer.drag=true;svg.setPointerCapture(e.pointerId);}if(pointer.pan)view.pan(pointer.lastX-e.clientX,pointer.lastY-e.clientY);

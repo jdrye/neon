@@ -287,7 +287,10 @@ export async function playCampaign({name, server, output, width, call, evaluate,
     throw Error('Bois hors de la vue du forum');
   })()`);
   const previousOrders=await evaluate(`JSON.stringify((${snapshot}).units.filter(u=>!u.side).map(u=>u.order))`);
-  await pointInput(await visibleTree());
+  const treePoint=await visibleTree();
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',...treePoint});
+  await waitFor(()=>evaluate("document.querySelector('#order-hint:not([hidden])')?.textContent.includes('Récolter')"),'aperçu de la récolte au pointeur');
+  await pointInput(treePoint);
   if(!await evaluate("document.querySelector('#rts-info h3')?.textContent==='Bois'"))throw Error('Inspection du gisement');
   if(await evaluate(`JSON.stringify((${snapshot}).units.filter(u=>!u.side).map(u=>u.order))`)!==previousOrders)throw Error('Inspection ayant modifié la récolte');
   await use('forum');

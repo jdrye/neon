@@ -252,7 +252,11 @@ export class BattleView {
     const windowChanged=this.updateWindow();
     if(cameraOnly&&!windowChanged)return;
     const s=this.s,vis=vision(s,0),known=s.teams[0].explored;
-    const fogKey=vis.join('')+known.join('');
+    if(this.visionMask!==vis){
+      this.visionMask=vis;
+      this.visionKey=vis.join('')+known.join('');
+    }
+    const fogKey=this.visionKey;
     if(windowChanged||fogKey!==this.lastFog) {
       this.lastFog=fogKey;
       let seenPath='',litPath='';
